@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>모아 수업 에이전트 시연판</title>
+<meta name="claude:search" content="수학 목표 기반 시나리오(GBS) 수업 에이전트. 교사는 수업 정보를 넣어 AI로 수업 시나리오를 만들고 학생 화면을 점검한 뒤 접속 코드로 수업을 열어 실시간 대시보드로 모둠을 살핀다. 학생은 행렬의 곱셈 미션을 손글씨로 풀고 AI 코치의 힌트를 받으며 선생님을 호출한다. 노란색과 청록색의 태블릿 학습 앱 형태.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&display=swap">
+<style>
+/* 레이아웃: 태블릿 가로(1194) 기준 앱 셸 — 상단바 + 본문 + (학생) 오른쪽 AI 코치 패널 */
+:root{
+  --bg:#F7F8FA; --surface:#FFFFFF; --sunken:#F2F4F6; --fg:#191F28; --muted:#6B7684; --line:#E5E8EB; --line2:#D1D6DB;
+  --accent:#FFD84D; --accent-soft:#FFF4CC; --accent-ink:#7A5A00; --teal:#3B8291; --teal-soft:#EAF3F5;
+  --err:#E5484D; --err-soft:#FDECEC; --ok:#16994A; --ok-soft:#E7F6EC; --orange:#F08C00; --row:#3182F6; --col:#FF8A3D;
+  --shadow:0 4px 16px rgba(25,31,40,.06);
+  --font:"Gothic A1",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14171C; --surface:#1D2127; --sunken:#252A31; --fg:#ECEFF3; --muted:#9AA3AE; --line:#2E343C; --line2:#3B424B;
+  --accent:#FFD84D; --accent-soft:#3A3217; --accent-ink:#FFE38A; --teal:#5FB3C4; --teal-soft:#1C3237;
+  --err:#FF6B6F; --err-soft:#3A1F21; --ok:#4CC879; --ok-soft:#173225; --orange:#FFA94D; --row:#5C9DFF; --col:#FF9F66;
+  --shadow:0 4px 16px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171C; --surface:#1D2127; --sunken:#252A31; --fg:#ECEFF3; --muted:#9AA3AE; --line:#2E343C; --line2:#3B424B;
+  --accent:#FFD84D; --accent-soft:#3A3217; --accent-ink:#FFE38A; --teal:#5FB3C4; --teal-soft:#1C3237;
+  --err:#FF6B6F; --err-soft:#3A1F21; --ok:#4CC879; --ok-soft:#173225; --orange:#FFA94D; --row:#5C9DFF; --col:#FF9F66;
+  --shadow:0 4px 16px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.app{min-height:100%;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;height:60px;background:var(--surface);border-bottom:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.brand .dot{width:26px;height:26px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font-size:14px;color:#2B2B2B}
+.topmid{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.topright{display:flex;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--sunken);color:var(--muted);white-space:nowrap}
+.chip.amber{background:var(--accent-soft);color:var(--accent-ink)}
+.chip.teal{background:var(--teal-soft);color:var(--teal)}
+.chip.red{background:var(--err);color:#fff}
+.chip.orange{background:var(--orange);color:#fff}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--sunken);color:var(--fg);white-space:nowrap}
+.btn.primary{background:var(--accent);color:#2B2B2B}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.ghost{background:transparent;color:var(--muted);padding:8px 10px}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
+.btn.call{background:var(--err);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.counter{display:inline-flex;align-items:center;gap:8px;background:var(--sunken);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+.xp{background:var(--teal);color:#fff;border-radius:6px;padding:0 6px;font-size:11px}
+.coin{width:16px;height:16px;border-radius:50%;background:var(--accent);border:1.5px solid #C99700;display:inline-grid;place-items:center;font-size:9px;color:#7A5A00;font-weight:800}
+.main{flex:1;display:flex;min-height:0}
+.content{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:24px}
+.card.tight{padding:18px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+h1{font-size:26px;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:19px;font-weight:800;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.input,select.input,textarea.input{width:100%;border:1px solid var(--line2);background:var(--bg);border-radius:10px;padding:10px 12px}
+textarea.input{resize:vertical;min-height:72px}
+.seg{display:flex;gap:4px;background:var(--sunken);border-radius:10px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 10px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.steps{display:flex;gap:18px;align-items:center;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.steps span{padding:10px 2px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.steps span.on{color:var(--fg);border-color:var(--row)}
+.toggle{width:40px;height:24px;border-radius:12px;background:var(--line2);position:relative;border:0;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle[aria-pressed="true"]{background:var(--teal)}
+.toggle[aria-pressed="true"]::after{left:19px}
+.rule{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gbs{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.gbs b{font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.code-box{background:var(--accent-soft);border-radius:16px;padding:22px;text-align:center}
+.code-box .code{font-size:44px;font-weight:800;letter-spacing:4px;font-variant-numeric:tabular-nums}
+/* 문제(교과서 형식) */
+.prob{display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
+.prob .l1{display:flex;align-items:center;gap:0}
+.prob .l1.top{align-items:flex-start}
+.pnum{flex:none;width:96px;display:flex;align-items:center;gap:8px;height:26px}
+.pnum .pill{background:var(--teal);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px}
+.pnum .n{font-size:24px;font-weight:800;color:var(--teal);line-height:26px}
+.ptext{font-size:16px;line-height:26px}
+.pbody{padding-left:96px;display:flex;flex-direction:column;gap:10px}
+.expr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:16px}
+.mat{display:inline-flex;align-items:center;gap:2px}
+.mat .br{width:8px;align-self:stretch;border:1.5px solid var(--fg);border-radius:50%/12px}
+.mat .br.l{border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.mat .br.r{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.mat table{border-collapse:collapse}
+.mat td{width:34px;text-align:center;font-size:16px;line-height:26px;font-variant-numeric:tabular-nums}
+.ttable{display:flex;flex-direction:column;gap:6px}
+.ttable .cap{font-size:14px;font-weight:600}
+.ttable .unit{font-size:12px;color:var(--muted);text-align:right}
+.ttable table{border-collapse:collapse;border-top:1.5px solid var(--fg);border-bottom:1.5px solid var(--fg)}
+.ttable th{background:var(--sunken);font-weight:500;font-size:15px;padding:6px 18px}
+.ttable td{font-size:15px;padding:6px 18px;text-align:center;border-top:1px solid var(--line)}
+.ttable th:first-child,.ttable td:first-child{border-right:1px solid var(--line)}
+.pimg{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+/* 필기 */
+.pad{border:1px solid var(--line2);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;min-height:260px;flex:1}
+.padbar{display:flex;align-items:center;gap:6px;padding:10px 14px}
+.padbar .t{font-weight:700;font-size:14px;flex:1}
+.tool{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
+.tool[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#2B2B2B}
+.tool svg{width:18px;height:18px}
+.padwrap{position:relative;flex:1;min-height:200px;touch-action:none}
+.padwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.checkbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 14px}
+.verdict{border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.no{background:var(--err-soft);color:var(--err)}
+.verdict.wait{background:var(--sunken);color:var(--muted)}
+/* 코치 */
+.coach{width:340px;flex:none;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 60px);position:sticky;top:60px}
+@media (max-width:980px){.coach{display:none}.coach.open{display:flex;position:fixed;inset:60px 0 0 auto;width:min(360px,100%);z-index:25}}
+.coachhead{display:flex;align-items:center;gap:10px;padding:16px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font-weight:800;color:var(--accent-ink)}
+.feed{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.bub{max-width:88%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.bub.ai{background:var(--sunken);align-self:flex-start;border-top-left-radius:4px}
+.bub.me{background:var(--accent);color:#2B2B2B;align-self:flex-end;border-top-right-radius:4px}
+.bub.sys{align-self:center;background:transparent;color:var(--muted);font-size:12px;padding:2px}
+.rules{background:var(--accent-soft);color:var(--accent-ink);border-radius:10px;padding:8px 12px;font-size:12px}
+.composer{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.composer input{flex:1;border:1px solid var(--line2);background:var(--bg);border-radius:12px;padding:10px 12px;min-width:0}
+/* 활동 흐름 */
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.flowcard{border-radius:16px;background:var(--sunken);padding:16px}
+.flowcard.on{background:var(--surface);border:1.5px solid var(--accent)}
+.hero{background:var(--accent-soft);border-radius:18px;padding:26px}
+.hero h1{font-size:30px;line-height:1.25}
+.explore{background:var(--accent-soft);border-top:2px solid var(--teal);border-bottom:2px solid var(--teal);padding:22px 24px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qbox{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.qbox b{color:var(--teal);margin-right:8px}
+.cellbtn{width:52px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.cellbtn.row{border-color:var(--row);color:var(--row);background:color-mix(in srgb,var(--row) 10%,transparent)}
+.cellbtn.col{border-color:var(--col);color:var(--col);background:color-mix(in srgb,var(--col) 10%,transparent)}
+.cellbtn.sel{background:var(--accent);border-color:var(--accent);color:#2B2B2B}
+.slider{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;font-size:14px}
+.slider input{width:100%;accent-color:var(--teal)}
+.dtable{width:100%;border-collapse:collapse;font-size:15px}
+.dtable th{background:var(--sunken);font-weight:500;color:var(--muted);font-size:13px;padding:8px;text-align:left}
+.dtable td{padding:8px;border-top:1px solid var(--line)}
+.dtable input{width:64px;border:1px solid var(--line2);border-radius:8px;padding:6px;background:var(--bg);text-align:center}
+/* 교사 대시보드 */
+.gtable{width:100%;border-collapse:collapse}
+.gtable th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line2)}
+.gtable td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gtable tr.sel td{background:var(--accent-soft)}
+.bar{width:112px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--row)}
+.badge{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--row);color:var(--row);display:inline-grid;place-items:center;font-size:12px;font-weight:700;margin-right:8px}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.stat i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.coinbtn{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:5px 10px 5px 8px;font-size:12px;font-weight:700;background:var(--sunken);color:var(--fg)}
+.coinbtn.on{background:var(--accent-soft)}
+.coinbtn:disabled .coin{filter:grayscale(1);opacity:.6}
+.toast{position:fixed;top:72px;right:max(16px,env(safe-area-inset-right,0px));z-index:40;background:var(--surface);border:1.5px solid var(--err);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:12px 14px 12px 18px;display:flex;align-items:center;gap:12px;max-width:min(520px,calc(100% - 32px))}
+.modalbg{position:fixed;inset:0;background:rgba(15,18,23,.45);z-index:50;display:grid;place-items:center;padding:16px}
+.modal{background:var(--surface);border-radius:20px;padding:24px 28px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px}
+.drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--bg);aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;position:relative;overflow:hidden}
+.drop.over{border-color:var(--teal);background:var(--teal-soft)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--surface)}
+.preview-shell{border:1px solid var(--line);border-radius:16px;overflow:auto;max-height:calc(100vh - 260px);background:var(--bg);position:relative}
+.editpin{position:absolute;right:8px;top:-14px;z-index:3}
+.pinwrap{position:relative}
+.dots{display:flex;align-items:center;position:relative}
+.dots::before{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;background:var(--line2);transform:translateY(-50%)}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line2);margin-right:10px;position:relative}
+.dots i:last-child{margin-right:0}
+.dots i.done{background:var(--teal);border-color:var(--teal)}
+.dots i.cur{width:12px;height:12px;background:var(--accent);border-color:var(--accent)}
+.roleCard{cursor:pointer;border:1.5px solid transparent;text-align:left}
+.roleCard:hover{border-color:var(--accent)}
+.notice{background:var(--teal-soft);color:var(--teal);border-radius:12px;padding:10px 14px;font-size:13px}
+.warnline{background:var(--err-soft);color:var(--err);border-radius:12px;padding:10px 14px;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+<script src="ai.js"></script>
+
+<script>
+"use strict";
+/* ---------- 작은 도우미 ---------- */
+const $app = document.getElementById("app");
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.setAttribute("style", v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)){ if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const ls = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const now = () => Date.now();
+const clip = (s, n) => (s = String(s ?? ""), s.length > n ? s.slice(0, n - 1) + "…" : s);
+function slug(s){ let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return "g" + x.toString(36); }
+function seeded(seed){ let s = 0; for (const c of seed) s = (s * 131 + c.charCodeAt(0)) >>> 0; return () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; }
+const mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((t, v, k) => t + v * B[k][j], 0)));
+const ICON = {
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  eraser:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  image:'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+};
+function icon(name){ const s = h("span", {"aria-hidden":"true", style:"display:inline-flex"}); s.innerHTML = ICON[name]; return s; }
+function coinIcon(){ return h("span", {class:"coin", "aria-hidden":"true"}, "C"); }
+
+/* ---------- 플랫폼 기능 (없으면 이 기기 안에서만 동작) ---------- */
+const cap = { sample:null, db:null, room:null, assets:null, imgOK:false };
+/* AI 연결: ai.js의 MoaAI.enabled가 true일 때만 사용합니다. 꺼져 있으면 규칙 기반 힌트로 동작합니다. */
+if (window.MoaAI?.enabled) {
+  const strip = t => { const m = String(t).match(/\{[\s\S]*\}/); return JSON.parse(m ? m[0] : t); };
+  const sample = async (turns, opts = {}) => { const text = await MoaAI.chat(turns, {}); opts.onText?.({text}); return {text}; };
+  sample.json = async (prompt, opts = {}) => strip(await MoaAI.chat([{role:"user", content:prompt}], {images:opts.images || []}));
+  cap.sample = sample; cap.imgOK = true;
+}
+
+/* ---------- 기본 수업 시나리오 (행렬의 곱셈 템플릿) ---------- */
+const W = [[4,3],[0,4]], X = [[3,0],[1,3]], Z = mul(W, X);
+function defaultScenario(){
+  return {
+    info:{ school:"고등학교", grade:"1", level:"중", subject:"공통수학1", unit1:"Ⅲ. 행렬", unit2:"1. 행렬의 연산", unit3:"행렬의 곱셈",
+      goal:"실생활 자료를 행렬로 나타내고, 행렬의 곱셈으로 결과를 계산해 의미를 해석할 수 있다." },
+    coach:{ noAnswer:true, privacy:true, safety:true, critique:true, hints:3, tone:"친근한 존댓말", extra:"힌트 3단계 뒤에도 막히면 [선생님!] 버튼을 눌러 보라고 안내해 주세요." },
+    gbs:{ title:"수학여행지 선정위원회",
+      mission:"세 반의 선호와 후보지 평가를 반영해 학년 수학여행지를 추천한다.",
+      cover:"반마다 원하는 여행 스타일이 달라 학생회 게시판이 시끌시끌하다. 학생회가 수학여행지 선정위원회를 꾸렸다.",
+      role:"수학여행지 선정위원회 위원 (모둠당 4명)",
+      ops:"자료를 행렬로 나타내기 → 곱셈으로 점수 계산 → 반 C 원인 찾기 → 판단 기준 다시 정하기",
+      resources:"반별 선호도표, 후보지 평가표, 행렬 계산 시뮬레이터, 교과서 112~115쪽",
+      feedback:"AI 코치 힌트(3단계), 선생님 수행 평가와 코인, 모둠 성찰(패들렛)",
+      flow:[{stage:"도입",min:5,desc:"미션 확인"},{stage:"탐구 1",min:20,desc:"행렬로 나타내고 추천 판단하기"},{stage:"탐구 2",min:18,desc:"반 C의 원인 찾고 기준 바꾸기"},{stage:"정리",min:7,desc:"패들렛 성찰과 과제 안내"}] },
+    screens: SCREEN_DEFAULTS.map(s => ({...s})),
+  };
+}
+const SCREEN_DEFAULTS = [
+  {id:"s1", group:"탐구 1", title:"행렬로 나타내기", num:"01",
+    text:"다음 [표 1]은 두 반의 여행 스타일 선호도를, [표 2]는 두 후보지의 평가 점수를 나타낸 것이다. [표 1]을 행렬 W로, [표 2]를 행렬 X로 나타내시오. (단, X의 행은 체험·휴식, 열은 후보지 가·나이다.)",
+    answer:"W = (4 3 ; 0 4),  X = (3 0 ; 1 3)", first:"X의 첫 번째 열에는 무엇이 와야 할까요? [표 2]에서 후보지 가의 점수가 어느 방향으로 놓여 있는지 보세요.", image:null},
+  {id:"s2", group:"탐구 1", title:"행렬의 곱셈", num:"02",
+    text:"행렬 Z = WX를 구하시오. 또, 각 성분이 어떤 두 정보를 곱해 더한 값인지 말하시오.",
+    answer:"Z = (15 9 ; 4 12)  (예: z₁₁ = 4×3 + 3×1 = 15)", first:"z₁₁은 W의 몇 번째 행과 X의 몇 번째 열을 짝지어 만들까요?", image:null},
+  {id:"s3", group:"탐구 1", title:"행·열 대응 보기", num:"03",
+    text:"행렬 Z = WX의 각 성분을 눌러, 그 값을 만든 W의 행과 X의 열을 확인하시오.",
+    answer:"네 성분을 모두 눌러 확인", first:"z₁₂와 z₂₂를 비교하면 반 A와 반 B 중 누가 후보지 나를 더 좋아할까요?", image:null},
+  {id:"s4", group:"탐구 1", title:"추천 판단하기", num:"04",
+    text:"행렬 Z에 판단 기준 f(z) = 1 (z ≥ 10), f(z) = 0 (z < 10)을 적용하여 f(Z)를 구하고, 각 반에 추천할 후보지를 정하시오.",
+    answer:"f(Z) = (1 0 ; 0 1), 반 A → 후보지 가, 반 B → 후보지 나", first:"z₁₁ = 15는 기준값 10보다 큰가요, 작은가요?", image:null},
+  {id:"s5", group:"탐구 2", title:"긴급 상황", num:"",
+    text:"반 C는 체험도 휴식도 \"그저 그렇다\"고 답했다. 우리가 만든 판별 모델에 반 C의 선호도를 넣어 보니, 두 후보지 모두 비추천(0)이 나왔다. 단, 반 C 학생들은 선호도를 바꿀 생각이 없다.",
+    answer:"-", first:"반 C의 가중합은 몇과 몇이 나왔나요? 기준값 10과 비교해 보세요.", image:null},
+  {id:"s6", group:"탐구 2", title:"경우별 예시 계산", num:"05",
+    text:"W′의 성분이 바뀔 때 Z′ = W′X가 어떻게 달라지는지 예상한 뒤, 직접 계산하여 비교하시오. (단, 행렬의 수는 모둠마다 다르다.)",
+    answer:"자기 W′에 대해 Z′ = W′X", first:"계산 전에 \"내 행렬에서는 Z′의 어느 칸이 달라질까?\"를 먼저 예상해 보세요.", image:null},
+  {id:"s7", group:"탐구 2", title:"시뮬레이터", num:"06",
+    text:"시뮬레이터에서 가중치와 기준값 n을 바꾸어 보며, 반 C의 추천 결과가 모두 0이 된 원인을 설명하시오. (단, 반 C는 1×2 행렬로 따로 계산한다.)",
+    answer:"반 C의 가중합 8, 6이 기준값 10보다 작기 때문", first:"기준값을 7로 낮추면 반 C의 결과는 어떻게 바뀌나요?", image:null},
+  {id:"s8", group:"탐구 2", title:"판단 기준 재설계", num:"07",
+    text:"세 반이 모두 후보지를 하나씩만 추천받도록 반마다 기준값 n을 정하고, 그렇게 정한 근거를 쓰시오.",
+    answer:"예: 반 A n=12, 반 B n=8, 반 C n=7 (두 가중합 사이)", first:"하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해요. 반 C의 두 값은 무엇인가요?", image:null},
+];
+const STAGES = SCREEN_DEFAULTS.map(s => s.id);
+/* AI 연결 전 코치가 쓰는 단계별 힌트 (질문할 때마다 하나씩) */
+const HINTS = {
+  s1:["W의 행은 반(반 A, 반 B), 열은 여행 스타일(체험, 휴식)이에요. [표 1]을 그대로 옮겨 보세요.","X는 행이 체험·휴식, 열이 후보지 가·나예요. [표 2]는 후보지가 행으로 놓여 있으니 방향을 바꿔 적어야 해요.","후보지 가의 점수(체험 3, 휴식 1)가 X의 첫 번째 열에 세로로 들어가요."],
+  s2:["z₁₁은 W의 1행과 X의 1열을 같은 위치끼리 곱해서 더해요.","z₁₁ = 4×3 + 3×1 처럼 계산해 보세요. 나머지 성분도 같은 방법이에요.","2×2 행렬끼리 곱하면 결과도 2×2예요. 네 칸을 모두 채웠는지 확인해 보세요."],
+  s3:["성분을 하나 누르면 그 값을 만든 W의 행(파랑)과 X의 열(주황)이 표시돼요.","z₁₂와 z₂₂는 둘 다 후보지 나의 점수예요. 어느 반의 값이 더 큰가요?","네 성분을 모두 눌러 보면 '행 = 반, 열 = 후보지'라는 규칙이 보일 거예요."],
+  s4:["Z의 각 성분이 10 이상이면 1, 10 미만이면 0으로 바꿔요.","f(Z)에서 1이 있는 자리가 그 반에 추천하는 후보지예요. 행은 반, 열은 후보지예요.","반 A는 1행, 반 B는 2행을 보면 돼요. 1이 몇 번째 열에 있나요?"],
+  s5:["반 C의 선호도 (2, 2)에 X를 곱하면 가중합이 얼마인가요?","8과 6을 기준값 10과 비교해 보세요.","선호도를 바꿀 수 없다면, 바꿀 수 있는 것은 무엇일까요?"],
+  s6:["먼저 결과를 예상해서 적은 뒤에 계산해 보세요.","바뀐 성분이 있는 행만 결과가 달라져요. 어느 행이 바뀌었나요?","음수 성분이 있으면 그 기준의 점수가 오히려 깎여요. 계산 결과로 확인해 보세요."],
+  s7:["기준값 n을 천천히 낮춰 보세요. 반 C의 결과가 언제 바뀌나요?","반 C의 가중합은 8과 6이에요. 둘 다 10보다 작다는 것이 핵심이에요.","원인을 '가중합'과 '기준값'이라는 말을 넣어 한 문장으로 써 보세요."],
+  s8:["하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해요.","반 A는 15와 9, 반 B는 4와 12, 반 C는 8과 6이에요.","정한 기준값이 왜 공정한지 근거를 함께 적어 보세요."],
+};
+
+/* ---------- 상태 ---------- */
+const S = {
+  role: null, view: "home",
+  // 교사
+  draft: ls.get("moa-draft", null) || defaultScenario(), tStep: 1, previewIdx: 0, modal: null, code: ls.get("moa-teacher-code", null),
+  groups: {}, selGroup: null, toast: null, coinsByGroup: {}, gbsBusy: false, gbsErr: "",
+  // 학생
+  session: null, joinCode: "", joinErr: "", group: null, member: 1, members: 4, promise: false,
+  stage: 0, xp: 0, coins: 0, coinHist: [], done: {}, wrong: {}, log: [], helpAt: 0, lastActive: now(), idleSent: false,
+  verdict: {}, chats: {}, coachBusy: false, coachOpen: false, preds: {}, s3seen: {}, s3sel: [0,0], s4: {A:"", B:""}, s6case: 0,
+  sim: {A:[4,3], B:[0,4], C:[2,2], n:10}, nC: {A:12, B:8, C:7},
+};
+function saveDraft(){ ls.set("moa-draft", S.draft); }
+
+/* ---------- 메시지 버스: room(여러 기기) + BroadcastChannel(같은 브라우저) ---------- */
+let bc = null, namedRoom = null, roomCode = null, peerUnsub = null, coinUnsub = null, coinDocUnsub = null;
+const localPeers = {};
+function roomNameFor(code){ return "moa-" + String(code).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function openBus(code){
+  if (roomCode === code) return;
+  roomCode = code;
+  try { bc?.close(); } catch {}
+  try { bc = new BroadcastChannel("moa-" + code); bc.onmessage = e => onBus(e.data); } catch { bc = null; }
+  onRoomReady();
+}
+async function onRoomReady(){
+  if (!cap.room || !roomCode || namedRoom?.name === roomNameFor(roomCode)) return;
+  try {
+    namedRoom = await cap.room.join(roomNameFor(roomCode));
+    peerUnsub?.(); coinUnsub?.();
+    peerUnsub = namedRoom.onPeers(ch => { for (const p of ch.peers) if (p.presence?.role === "student" && !p.sameTab) mergeStudent(p.peer, p.presence, p.updatedAt); for (const p of ch.left) removeStudent(p.peer); if (S.role === "teacher") render(); });
+    coinUnsub = namedRoom.on("coin", m => onBus({type:"coin", ...(m.data || {})}));
+    if (S.role === "student") publish();
+  } catch { namedRoom = null; }
+}
+function onBus(msg){
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "presence" && S.role === "teacher") { mergeStudent("bc:" + msg.id, msg.state, now()); render(); }
+  if (msg.type === "bye" && S.role === "teacher") { removeStudent("bc:" + msg.id); render(); }
+  if (msg.type === "coin" && S.role === "student" && msg.group === S.group) {
+    if (!S.coinHist.some(c => c.at === msg.at)) { S.coinHist.push({at:msg.at, n:Number(msg.n)||0, stage:String(msg.stage||""), fb:clip(msg.fb, 200)}); S.coins = S.coinHist.reduce((t, c) => t + c.n, 0); S.flash = {n:msg.n, fb:clip(msg.fb,200)}; render(); setTimeout(()=>{S.flash=null;render();}, 6000); }
+  }
+}
+const tabId = Math.random().toString(36).slice(2, 10);
+let pubTimer = null;
+function publish(){
+  clearTimeout(pubTimer);
+  pubTimer = setTimeout(() => {
+    if (S.role !== "student" || !S.group) return;
+    const st = { role:"student", group:clip(S.group,24), member:S.member, members:S.members, stage:S.stage, done:Object.keys(S.done),
+      wrong:S.wrong[STAGES[S.stage]]||0, wrongTotal:Object.values(S.wrong).reduce((a,b)=>a+b,0), helpAt:S.helpAt, lastActive:S.lastActive, xp:S.xp,
+      mis:clip(S.lastMis||"", 40), log:S.log.slice(-6).map(l => ({t:l.t, k:l.k, s:clip(l.s, 70)})) };
+    try { bc?.postMessage({type:"presence", id:tabId, state:st}); } catch {}
+    namedRoom?.presence(st).catch(()=>{});
+  }, 250);
+}
+window.addEventListener("pagehide", () => { try { bc?.postMessage({type:"bye", id:tabId}); } catch {} });
+function mergeStudent(key, p, at){ if (!p || typeof p !== "object") return; localPeers[key] = {...p, _at:at}; recomputeGroups(); }
+function removeStudent(key){ delete localPeers[key]; recomputeGroups(); }
+function recomputeGroups(){
+  const g = {};
+  for (const p of Object.values(localPeers)) {
+    const name = clip(String(p.group || "모둠"), 24);
+    const cur = g[name] || (g[name] = {name, stage:0, done:new Set(), wrong:0, wrongTotal:0, helpAt:0, lastActive:0, xp:0, mis:"", log:[], devices:0});
+    cur.devices++; cur.stage = Math.max(cur.stage, Number(p.stage)||0); (Array.isArray(p.done)?p.done:[]).forEach(d => cur.done.add(String(d)));
+    cur.wrong = Math.max(cur.wrong, Number(p.wrong)||0); cur.wrongTotal += Number(p.wrongTotal)||0; cur.helpAt = Math.max(cur.helpAt, Number(p.helpAt)||0);
+    cur.lastActive = Math.max(cur.lastActive, Number(p.lastActive)||0); cur.xp = Math.max(cur.xp, Number(p.xp)||0); if (p.mis) cur.mis = String(p.mis);
+    if (Array.isArray(p.log)) cur.log = cur.log.concat(p.log.map(l => ({t:Number(l.t)||0, k:String(l.k||""), s:String(l.s||""), who:p.member})));
+  }
+  for (const v of Object.values(g)) v.log.sort((a,b)=>a.t-b.t);
+  const before = S.groups; S.groups = g;
+  for (const v of Object.values(g)) { const prev = before[v.name]; if (v.helpAt && (!prev || prev.helpAt !== v.helpAt) && now() - v.helpAt < 120000) { S.toast = {group:v.name, at:v.helpAt}; } }
+}
+
+/* ---------- 세션 저장/불러오기 ---------- */
+async function saveSession(code, data){
+  ls.set("moa-session-" + code, data);
+  if (cap.db) { try { await cap.db.doc("sessions/" + code).set(data); return true; } catch { return false; } }
+  return false;
+}
+async function loadSession(code){
+  if (cap.db) { try { const snap = await cap.db.doc("sessions/" + code).get(); if (snap.exists) return snap.data(); } catch {} }
+  return ls.get("moa-session-" + code, null);
+}
+function onDbReady(){ if (S.role === "student" && S.session && S.group) watchCoins(); }
+function watchCoins(){
+  coinDocUnsub?.(); coinDocUnsub = null;
+  if (!cap.db || !S.joinCode || !S.group) return;
+  try {
+    coinDocUnsub = cap.db.doc("sessions/" + S.joinCode + "/coins/" + slug(S.group)).onSnapshot(snap => {
+      if (!snap.exists) return; const d = snap.data(); const hist = Array.isArray(d.hist) ? d.hist : [];
+      for (const c of hist) if (!S.coinHist.some(x => x.at === c.at)) S.coinHist.push({at:c.at, n:Number(c.n)||0, stage:String(c.stage||""), fb:clip(c.fb,200)});
+      S.coins = S.coinHist.reduce((t, c) => t + c.n, 0); render();
+    }, () => {});
+  } catch {}
+}
+async function giveCoin(group, n, fb, stage){
+  const at = now(); const entry = {at, n, stage, fb:clip(fb, 200)};
+  const key = slug(group); const prev = S.coinsByGroup[group] || []; S.coinsByGroup[group] = prev.concat(entry); ls.set("moa-coins-" + S.code, S.coinsByGroup);
+  try { bc?.postMessage({type:"coin", group, ...entry}); } catch {}
+  namedRoom?.emit("coin", {group, ...entry}).catch(()=>{});
+  if (cap.db) { try { await cap.db.doc("sessions/" + S.code + "/coins/" + key).set({group, hist:S.coinsByGroup[group]}); } catch {} }
+}
+
+/* ---------- 렌더 공통 ---------- */
+function render(){
+  const keepScroll = document.querySelector(".feed")?.scrollTop;
+  $app.replaceChildren(S.role === "teacher" ? teacherView() : S.role === "student" ? studentView() : homeView());
+  const feed = document.querySelector(".feed"); if (feed) feed.scrollTop = feed.scrollHeight;
+  mountPads();
+}
+function topbar(mid, right){
+  return h("header", {class:"topbar"}, h("div", {class:"brand"}, h("span", {class:"dot"}, "M"), "모아"), h("div", {class:"topmid"}, mid), h("div", {class:"topright"}, right));
+}
+
+/* ---------- 첫 화면 ---------- */
+function homeView(){
+  return h("div", {class:"app"},
+    topbar(h("span", {class:"muted small"}, "수학 GBS 수업 에이전트"), null),
+    h("main", {class:"content", style:"max-width:920px;margin:0 auto;width:100%"},
+      h("div", {class:"hero"}, h("span", {class:"chip amber"}, "공통수학1 · 행렬의 곱셈"), h("h1", {style:"margin-top:12px"}, "수학여행지 선정위원회"),
+        h("p", {class:"muted", style:"margin:8px 0 0"}, "선생님은 수업을 준비하고 진행하며, 학생은 미션을 풀고 AI 코치의 도움을 받습니다.")),
+      h("div", {class:"grid2"},
+        h("button", {class:"card roleCard", onclick:() => { S.role = "teacher"; S.view = S.code ? "dash" : "prep"; if (S.code) { openBus(S.code); S.coinsByGroup = ls.get("moa-coins-" + S.code, {}); } render(); }},
+          h("h2", null, "선생님으로 시작"), h("p", {class:"muted small", style:"margin:6px 0 0"}, "수업 정보 입력 → GBS 시나리오 생성 → 학생 화면 점검 → 접속 코드 → 실시간 대시보드")),
+        h("button", {class:"card roleCard", onclick:() => { S.role = "student"; S.view = "join"; render(); }},
+          h("h2", null, "학생으로 시작"), h("p", {class:"muted small", style:"margin:6px 0 0"}, "접속 코드 입력 → 모둠 만들기 → 미션 풀이(필기) → AI 코치 · 선생님 호출"))),
+      h("div", {class:"notice"}, window.MoaAI?.enabled ? "AI가 연결되어 있습니다." : "시연판입니다. AI는 아직 연결되지 않았고, 교사와 학생은 같은 브라우저 안에서만 연결됩니다. 이 링크를 탭 두 개로 열어 한쪽은 선생님, 한쪽은 학생으로 시작해 보세요."),
+    ));
+}
+
+/* ======================================================================
+   교사 화면
+   ====================================================================== */
+function teacherView(){
+  const right = [
+    h("button", {class:"btn ghost sm", onclick:() => { S.view = "prep"; S.tStep = 1; render(); }}, "수업 준비"),
+    h("button", {class:"btn ghost sm", onclick:() => { if (!S.code) return; S.view = "dash"; render(); }, disabled:!S.code}, "대시보드"),
+    h("button", {class:"btn ghost sm", onclick:() => { S.role = null; render(); }}, "나가기"),
+  ];
+  const mid = S.view === "dash" ? h("span", {class:"small", style:"font-weight:700"}, "수업 진행 중 · " + fmtCode(S.code)) : h("span", {class:"small", style:"font-weight:700"}, "수업 준비");
+  return h("div", {class:"app"}, topbar(mid, right),
+    h("main", {class:"content"}, S.view === "dash" ? dashView() : prepView()),
+    S.modal ? modalView() : null, S.toast && S.view === "dash" ? toastView() : null);
+}
+const fmtCode = c => c ? "MOA " + c : "";
+function stepsBar(){
+  const L = ["수업 정보 입력", "시나리오 검토·확정", "접속 코드"];
+  return h("div", {class:"steps"}, L.map((t, i) => h("span", {class: S.tStep === i + 1 ? "on" : ""}, `${i+1} ${t}`)));
+}
+function seg(opts, val, on){ return h("div", {class:"seg", role:"group"}, opts.map(o => h("button", {type:"button", "aria-pressed": String(o === val), onclick:() => on(o)}, o))); }
+function prepView(){
+  if (S.tStep === 1) return prep1(); if (S.tStep === 2) return prep2(); if (S.tStep === 21) return prepPreview(); return prep3();
+}
+function prep1(){
+  const d = S.draft, info = d.info, c = d.coach;
+  const upd = (o, k) => e => { o[k] = e.target.value; saveDraft(); };
+  const rule = (k, t, desc) => h("div", {class:"rule"}, h("div", {class:"grow"}, h("div", {style:"font-weight:700;font-size:14px"}, t), h("div", {class:"tiny muted"}, desc)),
+    h("button", {class:"toggle", "aria-pressed":String(!!c[k]), "aria-label":t, onclick:() => { c[k] = !c[k]; saveDraft(); render(); }}));
+  return h("div", {class:"col", style:"gap:16px"},
+    h("div", {class:"row"}, h("div", {class:"grow"}, stepsBar()), h("button", {class:"btn primary", onclick:genGBS, disabled:S.gbsBusy}, S.gbsBusy ? "시나리오 만드는 중…" : "시나리오 만들기")),
+    S.gbsErr ? h("div", {class:"warnline"}, S.gbsErr) : null,
+    h("div", {class:"grid2"},
+      h("section", {class:"card col"}, h("h2", null, "수업 정보"),
+        h("div", {class:"field"}, h("label", null, "학교급"), seg(["초등학교","중학교","고등학교"], info.school, v => { info.school = v; saveDraft(); render(); })),
+        h("div", {class:"grid2", style:"gap:12px"},
+          h("div", {class:"field"}, h("label", null, "학년"), seg(["1","2","3"], info.grade, v => { info.grade = v; saveDraft(); render(); })),
+          h("div", {class:"field"}, h("label", null, "난이도"), seg(["하","중","상"], info.level, v => { info.level = v; saveDraft(); render(); }))),
+        h("div", {class:"field"}, h("label", {for:"f-sub"}, "교과목"), h("input", {id:"f-sub", class:"input", value:info.subject, oninput:upd(info, "subject")})),
+        h("div", {class:"grid3", style:"gap:10px"},
+          h("div", {class:"field"}, h("label", {for:"f-u1"}, "대단원"), h("input", {id:"f-u1", class:"input", value:info.unit1, oninput:upd(info, "unit1")})),
+          h("div", {class:"field"}, h("label", {for:"f-u2"}, "중단원"), h("input", {id:"f-u2", class:"input", value:info.unit2, oninput:upd(info, "unit2")})),
+          h("div", {class:"field"}, h("label", {for:"f-u3"}, "소단원"), h("input", {id:"f-u3", class:"input", value:info.unit3, oninput:upd(info, "unit3")}))),
+        h("div", {class:"field"}, h("label", {for:"f-goal"}, "학습 목표"), h("textarea", {id:"f-goal", class:"input", oninput:upd(info, "goal")}, info.goal)),
+        h("div", {class:"field"}, h("label", {for:"f-pdf"}, "교과서 PDF (선택)"), h("input", {id:"f-pdf", type:"file", accept:"application/pdf", class:"input", onchange:e => { info.pdf = e.target.files[0]?.name || ""; saveDraft(); render(); }}),
+          info.pdf ? h("span", {class:"tiny muted"}, "선택됨: " + info.pdf + " (파일 이름만 기록되며 수업 설계 참고용입니다)") : null)),
+      h("section", {class:"card col", style:"gap:4px"}, h("div", {class:"row"}, h("h2", {class:"grow"}, "AI 코치 설정"), h("span", {class:"chip teal"}, "학생에게 적용")),
+        h("p", {class:"tiny muted", style:"margin:0 0 6px"}, "수업 중 AI 코치는 아래 규칙 안에서만 답합니다."),
+        rule("noAnswer", "정답 바로 알려주지 않기", "질문과 힌트로 스스로 찾게 합니다."),
+        rule("privacy", "개인정보 보호", "이름·연락처 같은 정보는 묻지 않고, 입력하면 지우도록 안내합니다."),
+        rule("safety", "AI 안전", "수업과 무관하거나 위험한 요청은 정중히 거절합니다."),
+        rule("critique", "비판과 비난 구분", "풀이와 생각에 대해서만 피드백하고, 사람을 평가하지 않습니다."),
+        h("div", {class:"field", style:"margin-top:10px"}, h("label", null, "선생님을 부르기 전 힌트"), seg(["1단계","2단계","3단계"], c.hints + "단계", v => { c.hints = Number(v[0]); saveDraft(); render(); })),
+        h("div", {class:"field", style:"margin-top:10px"}, h("label", null, "말투"), seg(["친근한 존댓말","차분한 존댓말","짧고 간단하게"], c.tone, v => { c.tone = v; saveDraft(); render(); })),
+        h("div", {class:"field", style:"margin-top:10px"}, h("label", {for:"f-extra"}, "추가 지시 (선택)"), h("textarea", {id:"f-extra", class:"input", oninput:upd(c, "extra")}, c.extra)))));
+}
+async function genGBS(){
+  const d = S.draft;
+  if (!cap.sample) { S.tStep = 2; S.gbsErr = ""; render(); return; }
+  S.gbsBusy = true; S.gbsErr = ""; render();
+  const i = d.info;
+  const prompt = `너는 수학 수업 설계를 돕는 교수설계 전문가다. Schank의 목표 기반 시나리오(GBS)로 실생활 문제 수업을 설계한다.
+수업 정보: ${i.school} ${i.grade}학년, ${i.subject}, ${i.unit1} > ${i.unit2} > ${i.unit3}, 난이도 ${i.level}
+학습 목표: ${i.goal}
+${i.unit3.includes("곱셈") ? '이 단원의 학생 활동은 "반별 여행 스타일 선호도(행렬 W)와 후보지 평가(행렬 X)를 곱해 수학여행지를 추천하는 선정위원회" 맥락을 쓴다.' : ""}
+GBS 구성요소를 한국어로, 고등학생에게 자연스러운 문장으로 써라. 과장된 표현은 쓰지 마라.
+다음 JSON만 답하라:
+{"title":"미션 이름(12자 이내)","mission":"임무 1문장","cover":"커버 스토리 1~2문장","role":"학생 역할","ops":"시나리오 운영 활동을 → 로 연결","resources":"학습 자원","feedback":"피드백 방식","flow":[{"stage":"도입","min":5,"desc":"짧게"},{"stage":"탐구 1","min":20,"desc":""},{"stage":"탐구 2","min":18,"desc":""},{"stage":"정리","min":7,"desc":""}]}`;
+  try {
+    const r = await cap.sample.json(prompt, {modelTier:"default"});
+    if (r && typeof r === "object") {
+      for (const k of ["title","mission","cover","role","ops","resources","feedback"]) if (typeof r[k] === "string" && r[k].trim()) d.gbs[k] = clip(r[k].trim(), 300);
+      if (Array.isArray(r.flow) && r.flow.length) d.gbs.flow = r.flow.slice(0, 6).map(f => ({stage:clip(f.stage, 12), min:Number(f.min)||5, desc:clip(f.desc, 60)}));
+    }
+    saveDraft(); S.tStep = 2;
+  } catch (e) {
+    S.gbsErr = e?.code === "not_granted" ? "AI 사용이 허용되지 않아 기본 시나리오로 진행합니다." : e?.code === "rate_limited" ? "AI 요청이 많습니다. 잠시 뒤 다시 눌러 주세요. 지금은 기본 시나리오로 진행합니다." : "시나리오를 만들지 못해 기본 시나리오로 진행합니다.";
+    S.tStep = 2;
+  } finally { S.gbsBusy = false; render(); }
+}
+function prep2(){
+  const g = S.draft.gbs, i = S.draft.info;
+  const rows = [["임무","mission"],["커버 스토리","cover"],["역할","role"],["운영 활동","ops"],["학습 자원","resources"],["피드백","feedback"]];
+  const total = g.flow.reduce((t, f) => t + f.min, 0);
+  const colors = ["var(--line2)","var(--row)","var(--accent)","var(--teal)","var(--col)","var(--orange)"];
+  return h("div", {class:"col", style:"gap:16px"},
+    h("div", {class:"row"}, h("div", {class:"grow"}, stepsBar()),
+      h("button", {class:"btn", onclick:() => { S.tStep = 1; render(); }}, "다시 만들기"), h("button", {class:"btn primary", onclick:confirmScenario}, "시나리오 확정")),
+    S.gbsErr ? h("div", {class:"warnline"}, S.gbsErr) : null,
+    !i.unit3.includes("곱셈") ? h("div", {class:"notice"}, "학생 활동 화면은 현재 '행렬의 곱셈' 템플릿으로 제공됩니다. 문제 문장은 학생 화면 점검에서 고칠 수 있습니다.") : null,
+    h("div", {style:"display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px"},
+      h("section", {class:"card"},
+        h("h2", null, g.title), h("p", {class:"tiny muted", style:"margin:4px 0 8px"}, `AI가 작성한 초안 · ${i.school} ${i.grade}학년 ${i.subject} · ${i.unit3}`),
+        rows.map(([t, k]) => h("div", {class:"gbs"}, h("b", null, t), h("div", {class:"small"}, g[k]),
+          h("button", {class:"btn ghost sm", style:"color:var(--teal)", onclick:() => { S.modal = {type:"gbs", key:k, label:t, val:g[k]}; render(); }}, "수정"))),
+        h("div", {class:"row", style:"justify-content:flex-end;margin-top:14px"}, h("button", {class:"btn primary", onclick:() => { S.tStep = 21; S.previewIdx = 0; render(); }}, "학생 화면 자세히 보기 →"))),
+      h("section", {class:"card col"}, h("div", {class:"row"}, h("h2", {class:"grow"}, "수업 흐름"), h("span", {class:"chip teal"}, total + "분")),
+        h("div", {style:"display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px"}, g.flow.map((f, k) => h("i", {style:`flex:${f.min};background:${colors[k%colors.length]}`}))),
+        g.flow.map((f, k) => h("div", {class:"row", style:"gap:10px;align-items:flex-start"}, h("i", {style:`width:8px;height:8px;border-radius:50%;margin-top:7px;background:${colors[k%colors.length]}`}),
+          h("div", {class:"grow"}, h("div", {style:"font-weight:700;font-size:14px"}, f.stage), h("div", {class:"tiny muted"}, f.desc)), h("b", {class:"small"}, f.min + "분"))))));
+}
+function prepPreview(){
+  const scr = S.draft.screens, k = S.previewIdx, sc = scr[k];
+  const dots = h("div", {class:"row", style:"gap:12px"}, h("div", {class:"dots"}, scr.map((_, j) => h("i", {class: j < k ? "done" : j === k ? "cur" : ""}))), h("b", {class:"small"}, `${k+1} / ${scr.length}`));
+  const pin = (label, field) => h("div", {style:"display:flex;justify-content:flex-end"}, h("button", {class:"btn teal sm", onclick:() => { S.modal = {type:"screen", idx:k, field}; render(); }}, icon("edit"), label));
+  const body = studentScreenBody(k, {preview:true, pin});
+  return h("div", {class:"col", style:"gap:14px"},
+    stepsBar(),
+    h("section", {class:"card tight col", style:"gap:12px"},
+      h("div", {class:"row", style:"justify-content:space-between"},
+        h("div", {style:"flex:1"}, h("button", {class:"btn ghost sm", onclick:() => { S.tStep = 2; render(); }}, "← 요약으로 돌아가기")),
+        dots,
+        h("div", {style:"flex:1;text-align:right", class:"small muted"}, `${sc.group} · ${sc.title}`)),
+      h("div", {class:"preview-shell"}, h("div", {style:"padding:20px;position:relative"}, body)),
+      h("div", {class:"row", style:"justify-content:space-between"},
+        h("button", {class:"btn", disabled:k === 0, onclick:() => { S.previewIdx--; render(); }}, "이전"),
+        h("div", {class:"row"},
+          h("button", {class:"btn primary", onclick:() => { sc.checked = true; saveDraft(); if (k < scr.length - 1) S.previewIdx++; render(); }}, sc.checked ? "✓ 검토 완료됨" : "✓ 검토 완료"),
+          h("button", {class:"btn", disabled:k === scr.length - 1, onclick:() => { S.previewIdx++; render(); }}, "다음")))));
+}
+async function confirmScenario(){
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const data = { ...S.draft, createdAt: now(), code };
+  const ok = await saveSession(code, data);
+  S.code = code; ls.set("moa-teacher-code", code); S.coinsByGroup = {}; S.dbSaved = ok; S.tStep = 3; openBus(code); render();
+}
+function prep3(){
+  return h("div", {class:"col", style:"gap:16px"}, stepsBar(),
+    h("div", {style:"display:grid;place-items:center;padding:30px 0"},
+      h("section", {class:"card col", style:"width:min(560px,100%);align-items:center;text-align:center"},
+        h("span", {class:"chip ok"}, "확정됨 · " + S.draft.info.subject + " " + S.draft.info.unit3),
+        h("h2", null, S.draft.gbs.title),
+        h("div", {class:"code-box", style:"width:100%"}, h("div", {class:"tiny", style:"color:var(--accent-ink);font-weight:700"}, "접속 코드"), h("div", {class:"code"}, fmtCode(S.code))),
+        h("p", {class:"small muted", style:"margin:0"}, "학생은 같은 링크를 열고 '학생으로 시작'에서 이 코드를 입력합니다."),
+        !S.dbSaved ? h("div", {class:"warnline"}, "공유 저장소에 저장하지 못해 이 브라우저 안에서만 열립니다. 아티팩트 링크에서 다시 확정해 주세요.") : null,
+        h("div", {class:"row", style:"width:100%"},
+          h("button", {class:"btn grow", onclick:() => { navigator.clipboard?.writeText("MOA " + S.code).catch(()=>{}); }}, "코드 복사"),
+          h("button", {class:"btn primary grow", onclick:() => { S.view = "dash"; render(); }}, "수업 시작")))));
+}
+/* --- 대시보드 --- */
+function groupState(g){
+  const idle = now() - g.lastActive > 5 * 60000;
+  const status = g.wrong >= 3 ? ["좌절","var(--err)"] : g.wrong >= 1 ? ["혼란","var(--orange)"] : idle ? ["멈춤","var(--muted)"] : ["집중","var(--row)"];
+  const req = g.helpAt && now() - g.helpAt < 10 * 60000 && !(S.ack?.[g.name] >= g.helpAt);
+  const need = !req && (g.wrong >= 3 || idle);
+  const coined = new Set((S.coinsByGroup[g.name] || []).map(c => c.stage));
+  const pending = [...g.done].filter(s => !coined.has(s));
+  return {status, req, need, pending, idle};
+}
+function dashView(){
+  const list = Object.values(S.groups).sort((a,b) => a.name.localeCompare(b.name, "ko"));
+  const sel = list.find(g => g.name === S.selGroup) || null;
+  return h("div", {class:"col", style:"gap:16px"},
+    h("div", {class:"row"}, h("h1", {class:"grow"}, "모둠 현황"), h("span", {class:"chip amber"}, "접속 코드 " + fmtCode(S.code))),
+    h("div", {style:"display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start"},
+      h("section", {class:"card tight", style:"overflow-x:auto"},
+        h("div", {class:"row", style:"margin-bottom:8px"}, h("h2", {class:"grow"}, "모둠별 진행 현황"), h("span", {class:"tiny muted"}, `참여 ${list.length}모둠`)),
+        list.length ? h("table", {class:"gtable"},
+          h("thead", null, h("tr", null, ["모둠","진행 상황","학생 상태","오개념","알림","보상",""].map(t => h("th", null, t)))),
+          h("tbody", null, list.map((g, i) => { const st = groupState(g); const sc = SCREEN_DEFAULTS[Math.min(g.stage, 7)];
+            return h("tr", {class: g.name === S.selGroup ? "sel" : ""},
+              h("td", null, h("span", {class:"badge"}, String(i+1)), h("b", null, g.name)),
+              h("td", null, h("div", {class:"tiny muted"}, `${sc.group} · ${sc.title}`), h("span", {class:"bar"}, h("i", {style:`width:${Math.round(g.done.size/8*100)}%`})), h("span", {class:"tiny", style:"color:var(--row);margin-left:8px;font-weight:700"}, `${g.done.size}/8`)),
+              h("td", null, h("span", {class:"stat"}, h("i", {style:`background:${st.status[1]}`}), st.status[0])),
+              h("td", null, g.mis ? h("div", null, h("div", {class:"small", style:"font-weight:600"}, g.mis), h("div", {class:"tiny muted"}, g.wrongTotal + "회")) : h("span", {class:"muted"}, "-")),
+              h("td", null, st.req ? h("span", {class:"chip red"}, "도움 요청") : st.need ? h("span", {class:"chip orange"}, "도움 필요") : h("span", {class:"muted"}, "-")),
+              h("td", null, h("button", {class:"coinbtn" + (st.pending.length ? " on" : ""), disabled:!st.pending.length, onclick:() => { S.selGroup = g.name; S.coinPick = 2; render(); }}, coinIcon(), "코인 주기")),
+              h("td", null, h("button", {class:"btn sm", "aria-label":g.name + " 자세히", onclick:() => { S.selGroup = g.name; render(); }}, "›")));
+          }))) : h("div", {class:"empty"}, "아직 접속한 모둠이 없습니다. 학생에게 접속 코드 " + fmtCode(S.code) + "를 알려 주세요."),
+        h("p", {class:"tiny muted", style:"margin:12px 0 0"}, "도움 요청: 모둠이 [선생님!] 버튼을 누른 경우. 도움 필요: 버튼은 누르지 않았지만 같은 활동에서 3회 이상 틀렸거나 5분 넘게 입력이 없는 모둠(AI 판단). 최종 판단은 교사가 합니다.")),
+      sel ? detailPanel(sel) : h("section", {class:"card tight empty"}, "모둠을 고르면 상호작용 기록과 코인 지급이 여기에 나옵니다.")));
+}
+function detailPanel(g){
+  const st = groupState(g); const sc = SCREEN_DEFAULTS[Math.min(g.stage, 7)];
+  const pick = S.coinPick || 2;
+  const kind = {judge:"판정", ai:"AI", me:"학생", call:"호출", sys:"알림"};
+  return h("section", {class:"card tight col"},
+    h("div", {class:"row"}, h("h2", {class:"grow"}, g.name), st.req ? h("span", {class:"chip red"}, "도움 요청") : st.need ? h("span", {class:"chip orange"}, "도움 필요") : null),
+    h("div", {class:"tiny muted"}, `현재 활동 · ${sc.group} ${sc.title} · 접속 기기 ${g.devices}대 · XP ${g.xp}`),
+    st.req ? h("button", {class:"btn sm", onclick:() => { S.ack = {...(S.ack||{}), [g.name]: g.helpAt}; S.toast = null; render(); }}, "호출 확인") : null,
+    h("h3", {style:"margin-top:6px"}, "상호작용 기록"),
+    h("div", {style:"max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px"},
+      g.log.length ? g.log.slice(-14).map(l => h("div", {class:"row small", style:"gap:8px;flex-wrap:nowrap;align-items:flex-start"},
+        h("span", {class:"tiny muted", style:"width:38px;flex:none"}, new Date(l.t).toTimeString().slice(0,5)),
+        h("span", {class:"chip " + (l.k === "judge" ? "teal" : l.k === "call" ? "red" : "")}, kind[l.k] || l.k), h("span", {class:"grow"}, l.s))) : h("div", {class:"tiny muted"}, "아직 기록이 없습니다.")),
+    h("h3", {style:"margin-top:6px"}, "수행 평가 · 코인 지급"),
+    st.pending.length ? h("div", {class:"tiny muted"}, "평가할 활동: " + st.pending.map(s => SCREEN_DEFAULTS.find(x => x.id === s)?.title || s).join(", ")) : h("div", {class:"tiny muted"}, "아직 평가할 활동이 없습니다. 모둠이 활동을 마치면 코인을 줄 수 있습니다."),
+    h("div", {class:"seg"}, [1,2,3].map(n => h("button", {"aria-pressed":String(pick === n), onclick:() => { S.coinPick = n; render(); }}, `코인 ×${n}`))),
+    h("textarea", {class:"input", id:"coin-fb", placeholder:"학생에게 함께 보낼 피드백"}, ""),
+    h("button", {class:"btn primary", disabled:!st.pending.length, onclick:async () => { const fb = document.getElementById("coin-fb")?.value || ""; await giveCoin(g.name, pick, fb, st.pending[0]); render(); }}, `코인 ${pick}개 보내기`));
+}
+function toastView(){
+  const t = S.toast;
+  return h("div", {class:"toast", role:"status"}, h("i", {style:"width:10px;height:10px;border-radius:50%;background:var(--err)"}),
+    h("div", {class:"grow"}, h("div", {style:"font-weight:700"}, h("span", {style:"color:var(--err)"}, "도움 요청 "), t.group), h("div", {class:"tiny muted"}, "방금 [선생님!] 버튼을 눌렀어요")),
+    h("button", {class:"btn sm", onclick:() => { S.ack = {...(S.ack||{}), [t.group]: t.at}; S.toast = null; render(); }}, "확인"),
+    h("button", {class:"btn primary sm", onclick:() => { S.selGroup = t.group; S.ack = {...(S.ack||{}), [t.group]: t.at}; S.toast = null; render(); }}, "모둠 보기"));
+}
+/* --- 수정 팝업 --- */
+function modalView(){
+  const m = S.modal; const close = () => { S.modal = null; render(); };
+  let body;
+  if (m.type === "gbs") {
+    body = [h("h2", null, m.label + " 수정"), h("textarea", {class:"input", id:"m-val", style:"min-height:120px"}, m.val),
+      h("div", {class:"row", style:"justify-content:flex-end"}, h("button", {class:"btn", onclick:close}, "취소"),
+        h("button", {class:"btn primary", onclick:() => { S.draft.gbs[m.key] = document.getElementById("m-val").value.trim() || m.val; saveDraft(); close(); }}, "저장"))];
+  } else {
+    const sc = S.draft.screens[m.idx];
+    const titles = {text:"문제·그림 수정", answer:"정답 수정", first:"코치 질문 수정"};
+    const tmp = S.modalImg !== undefined ? S.modalImg : sc.image;
+    body = [h("div", null, h("h2", null, titles[m.field]), h("div", {class:"tiny muted"}, `${sc.group} · ${sc.title} (${m.idx+1} / ${S.draft.screens.length})`)),
+      h("div", {class:"field"}, h("label", {for:"m-val"}, m.field === "text" ? "문제 문장" : m.field === "answer" ? "정답 (학생에게는 보이지 않습니다)" : "AI 코치 첫 질문"),
+        h("textarea", {class:"input", id:"m-val", style:"min-height:96px"}, sc[m.field])),
+      m.field === "text" ? h("div", {class:"field"}, h("label", null, "그림 넣기 (선택)"), dropZone(tmp)) : null,
+      h("div", {class:"row", style:"justify-content:flex-end"}, h("button", {class:"btn", onclick:() => { S.modalImg = undefined; close(); }}, "취소"),
+        h("button", {class:"btn primary", onclick:() => { sc[m.field] = document.getElementById("m-val").value.trim() || sc[m.field]; if (S.modalImg !== undefined) sc.image = S.modalImg; S.modalImg = undefined; saveDraft(); close(); }}, "저장하고 학생 화면에 반영"))];
+  }
+  return h("div", {class:"modalbg", onclick:e => { if (e.target === e.currentTarget) close(); }}, h("div", {class:"modal", role:"dialog", "aria-modal":"true"}, body));
+}
+function dropZone(img){
+  const input = h("input", {type:"file", accept:"image/png,image/jpeg,image/webp", hidden:true, onchange:e => takeImage(e.target.files[0])});
+  const z = h("div", {class:"drop", ondragover:e => { e.preventDefault(); z.classList.add("over"); }, ondragleave:() => z.classList.remove("over"),
+      ondrop:e => { e.preventDefault(); z.classList.remove("over"); takeImage(e.dataTransfer.files[0]); }},
+    img ? h("img", {src:imgSrc(img), alt:"넣은 그림 미리보기"}) : null,
+    icon("image"), h("div", {style:"font-weight:600;font-size:14px"}, "이미지를 여기로 끌어다 놓으세요"), h("div", {class:"tiny muted"}, "또는"),
+    h("button", {class:"btn sm", style:"background:var(--surface);border:1px solid var(--line2);position:relative;z-index:2", onclick:() => input.click()}, "파일 선택"),
+    h("div", {class:"tiny muted"}, "PNG · JPG, 10MB 이하"), input,
+    img ? h("button", {class:"btn sm", style:"position:absolute;top:8px;right:8px;z-index:3", onclick:() => { S.modalImg = null; render(); }}, "그림 빼기") : null);
+  return z;
+}
+function imgSrc(img){ return img?.id ? "/_blob/" + img.id : img?.data || ""; }
+async function takeImage(file){
+  if (!file || !/^image\//.test(file.type)) return;
+  if (cap.assets) { try { const r = await cap.assets.upload(file); S.modalImg = {id:r.id}; render(); return; } catch {} }
+  // 업로드 권한이 없으면 작게 줄여 문서에 저장
+  const bmp = await createImageBitmap(file); const scale = Math.min(1, 640 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); S.modalImg = {data:c.toDataURL("image/jpeg", 0.72)}; render();
+}
+
+/* ======================================================================
+   학생 화면
+   ====================================================================== */
+function scr(i){ return (S.session?.screens || S.draft.screens)[i]; }
+function studentView(){
+  if (S.view === "join" || S.view === "main") return h("div", {class:"app"}, topbar(h("span", {class:"chip amber"}, S.session?.gbs?.title || "수학여행지 선정위원회"), studentRight()), h("main", {class:"content"}, S.view === "join" ? joinView() : mainView()));
+  if (S.view === "finish") return h("div", {class:"app"}, topbar(h("span", {class:"small", style:"font-weight:700"}, "미션 완료"), studentRight()), h("main", {class:"content"}, finishView()));
+  const sc = scr(S.stage);
+  return h("div", {class:"app"},
+    topbar([h("span", {class:"chip amber"}, sc.group), h("b", {class:"small"}, sc.title)], studentRight()),
+    h("div", {class:"main"},
+      h("main", {class:"content"},
+        S.flash ? h("div", {class:"notice", role:"status", style:"display:flex;gap:10px;align-items:center"}, coinIcon(), h("div", null, h("b", null, `선생님이 코인 ${S.flash.n}개를 보냈어요`), S.flash.fb ? h("div", {class:"tiny"}, "“" + S.flash.fb + "”") : null)) : null,
+        h("section", {class:"card", style:"display:flex;flex-direction:column;flex:1"}, studentScreenBody(S.stage, {preview:false})),
+        h("div", {class:"row", style:"justify-content:space-between"},
+          h("button", {class:"btn", disabled:S.stage === 0, onclick:() => { S.stage--; touch(); render(); }}, "이전"),
+          h("button", {class:"btn " + (canNext() ? "primary" : ""), disabled:!canNext(), onclick:goNext}, "다음"))),
+      coachView()));
+}
+function studentRight(){
+  return [h("span", {class:"counter"}, h("span", {class:"xp"}, "XP"), String(S.xp), coinIcon(), String(S.coins)),
+    S.group ? h("button", {class:"btn call", onclick:callTeacher}, icon("bell"), S.helpAt && now() - S.helpAt < 120000 ? "호출함" : "선생님!") : null,
+    S.view !== "join" && S.view !== "main" ? h("button", {class:"btn ghost sm", onclick:() => { S.coachOpen = !S.coachOpen; render(); }, style:"display:var(--coachbtn,none)"}, "AI 코치") : null];
+}
+function callTeacher(){ S.helpAt = now(); addLog("call", "학생이 [선생님!] 버튼을 눌렀어요"); render(); }
+function touch(){ S.lastActive = now(); S.idleSent = false; publish(); }
+function addLog(k, s){ S.log.push({t:now(), k, s}); if (S.log.length > 30) S.log.shift(); publish(); }
+function joinView(){
+  return h("div", {style:"display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px"},
+    h("section", {class:"card col"},
+      h("div", {class:"hero"}, h("span", {class:"chip amber"}, "공통수학1 · 행렬의 곱셈"), h("h1", {style:"margin-top:10px"}, "수학여행지", h("br"), "선정위원회"),
+        h("p", {style:"margin:10px 0 0"}, "반마다 원하는 여행 스타일이 달라요. 선호도와 후보지 평가를 행렬로 계산해 반마다 알맞은 여행지를 추천해 주세요.")),
+      h("div", {class:"empty", style:"background:var(--sunken);border-radius:16px"}, h("h3", null, "활동 흐름"), h("div", {class:"small"}, "접속 코드를 입력하면 오늘의 활동 흐름이 열려요."))),
+    h("section", {class:"card col"}, h("h2", null, "수업 들어가기"),
+      h("div", {class:"field"}, h("label", {for:"j-code"}, "접속 코드"), h("input", {id:"j-code", class:"input", inputmode:"numeric", placeholder:"선생님이 알려 준 코드 4자리", value:S.joinCode, oninput:e => { S.joinCode = e.target.value.replace(/\D/g, "").slice(0, 4); }})),
+      S.joinErr ? h("div", {class:"warnline"}, S.joinErr) : null,
+      h("button", {class:"btn primary", onclick:join}, "입장하기")));
+}
+async function join(){
+  const code = (S.joinCode || "").replace(/\D/g, "");
+  if (code.length !== 4) { S.joinErr = "코드 4자리를 입력해 주세요."; render(); return; }
+  const data = await loadSession(code);
+  if (!data) { S.joinErr = "그 코드의 수업을 찾지 못했어요. 선생님께 코드를 다시 확인해 주세요."; render(); return; }
+  S.session = data; S.joinErr = ""; S.view = "main"; openBus(code); render();
+}
+function mainView(){
+  const g = S.session.gbs;
+  return h("div", {style:"display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px"},
+    h("section", {class:"card col"},
+      h("div", {class:"hero"}, h("span", {class:"chip amber"}, `${S.session.info.subject} · ${S.session.info.unit3}`), h("h1", {style:"margin-top:10px"}, g.title), h("p", {style:"margin:10px 0 0"}, g.cover)),
+      h("div", {class:"row"}, h("h3", {class:"grow"}, "활동 흐름"), h("span", {class:"tiny muted"}, "총 8단계")),
+      h("div", {class:"flow"}, g.flow.map((f, i) => h("div", {class:"flowcard" + (i === 0 ? " on" : "")}, h("div", {class:"row"}, h("span", {class:"chip " + (i === 0 ? "amber" : "")}, f.stage), h("span", {class:"tiny muted grow", style:"text-align:right"}, f.min + "분")), h("div", {style:"font-weight:700;margin-top:8px"}, f.desc))))),
+    h("section", {class:"card col"}, h("h2", null, "모둠으로 시작하기"),
+      S.joinErr ? h("div", {class:"warnline"}, S.joinErr) : null,
+      h("div", {class:"notice"}, "수학여행지 선정위원회 · 접속 코드 " + fmtCode(S.joinCode)),
+      h("div", {class:"field"}, h("label", {for:"j-group"}, "모둠 이름"), h("input", {id:"j-group", class:"input", placeholder:"예: 3모둠 행렬탐정", value:S.group || "", oninput:e => { S.groupDraft = e.target.value; }})),
+      h("div", {class:"field"}, h("label", null, "모둠원 수"), seg(["2명","3명","4명","5명"], S.members + "명", v => { S.members = Number(v[0]); if (S.member > S.members) S.member = 1; render(); })),
+      h("div", {class:"field"}, h("label", null, "나는 몇 번 모둠원인가요?"), seg(Array.from({length:S.members}, (_, i) => (i+1) + "번"), S.member + "번", v => { S.member = Number(v[0]); render(); })),
+      h("label", {class:"row small", style:"gap:8px;align-items:flex-start;background:var(--sunken);border-radius:12px;padding:12px"},
+        h("input", {type:"checkbox", checked:S.promise, onchange:e => { S.promise = e.target.checked; }}),
+        h("span", null, h("b", null, "AI 코치 사용 약속을 확인했어요"), h("br"), h("span", {class:"tiny muted"}, "먼저 모둠에서 이야기해 보고 물어봐요. 이름과 연락처는 쓰지 않아요. AI도 틀릴 수 있으니 직접 확인해요."))),
+      h("button", {class:"btn primary", onclick:() => {
+        const name = (S.groupDraft ?? S.group ?? "").trim();
+        if (!name) { alertLine("모둠 이름을 적어 주세요."); return; }
+        if (!S.promise) { alertLine("AI 코치 사용 약속에 체크해 주세요."); return; }
+        S.group = clip(name, 24); S.view = "stage"; S.stage = 0; addLog("sys", "미션을 시작했어요"); touch(); watchCoins(); render();
+      }}, "미션 시작")));
+}
+function alertLine(t){ S.joinErr = t; const el = document.querySelector(".warnline"); if (el) el.textContent = t; else { render(); } }
+function canNext(){ const id = STAGES[S.stage]; return !!S.done[id] || id === "s5"; }
+function complete(id){ if (!S.done[id]) { S.done[id] = true; S.xp += 100; addLog("sys", `'${SCREEN_DEFAULTS.find(s=>s.id===id).title}' 활동을 마쳤어요 (+100 XP)`); } publish(); }
+function goNext(){ const id = STAGES[S.stage]; if (id === "s5") complete("s5"); if (S.stage >= STAGES.length - 1) { S.view = "finish"; } else S.stage++; touch(); render(); }
+function finishView(){
+  return h("section", {class:"card col", style:"max-width:640px;margin:20px auto;text-align:center;align-items:center"},
+    h("span", {class:"chip ok"}, "미션 8/8 완료"), h("h1", null, "모든 미션을 해결했어요!"),
+    h("div", {class:"row", style:"justify-content:center;gap:24px"}, h("div", null, h("div", {class:"tiny muted"}, "경험치"), h("b", {style:"font-size:28px"}, S.xp + " XP")), h("div", null, h("div", {class:"tiny muted"}, "코인"), h("b", {style:"font-size:28px"}, String(S.coins)))),
+    S.coinHist.length ? h("div", {class:"col", style:"width:100%;text-align:left"}, S.coinHist.map(c => h("div", {class:"qbox small"}, h("div", null, coinIcon(), " ", h("b", null, `코인 ${c.n}개`), " · ", SCREEN_DEFAULTS.find(s=>s.id===c.stage)?.title || ""), c.fb ? h("div", {class:"muted"}, c.fb) : null))) : null,
+    h("p", {class:"muted small"}, "이제 패들렛에 오늘 배운 것(KWL)을 정리해 올려 주세요. 자기평가는 점수에 반영되지 않아요."));
+}
+
+/* --- 문제 표현 (교과서 형식) --- */
+function mat(rows, colors){ return h("span", {class:"mat"}, h("span", {class:"br l"}), h("table", null, h("tbody", null, rows.map((r, i) => h("tr", null, r.map((v, j) => h("td", {style: colors?.[i]?.[j] ? `color:${colors[i][j]};font-weight:700` : null}, String(v))))))), h("span", {class:"br r"})); }
+function ttable(cap, head, rows, unit){ return h("div", {class:"ttable"}, h("div", {class:"cap"}, cap), unit ? h("div", {class:"unit"}, unit) : null, h("table", null, h("thead", null, h("tr", null, head.map(x => h("th", null, x)))), h("tbody", null, rows.map(r => h("tr", null, r.map(x => h("td", null, String(x)))))))); }
+function problem(sc, first, rest, pin){
+  const l1 = h("div", {class:"l1" + (typeof first === "string" ? " top" : "")}, h("div", {class:"pnum"}, h("span", {class:"pill"}, "문제"), h("span", {class:"n"}, sc.num)),
+    typeof first === "string" ? h("div", {class:"ptext grow"}, first) : first);
+  return h("div", {class:"prob pinwrap"}, pin ? pin("문제·그림 수정", "text") : null, l1,
+    (rest?.length || sc.image) ? h("div", {class:"pbody"}, rest || [], sc.image ? h("img", {class:"pimg", src:imgSrc(sc.image), alt:"문제 그림"}) : null) : null);
+}
+/* --- 각 단계 화면 --- */
+function studentScreenBody(i, opt){
+  const sc = scr(i), pin = opt.pin, P = opt.preview;
+  const id = sc.id;
+  if (id === "s1") return h("div", {class:"col", style:"flex:1"},
+    problem(sc, sc.text, [h("div", {class:"row", style:"gap:28px;align-items:flex-start"},
+      ttable("[표 1] 반별 선호도", ["반","체험","휴식"], [["반 A",4,3],["반 B",0,4]], "(단위: 점)"),
+      ttable("[표 2] 후보지 평가", ["후보지","체험","휴식"], [["후보지 가",3,1],["후보지 나",0,3]], "(단위: 점)"))], pin),
+    padBlock(id, P, pin));
+  if (id === "s2") return h("div", {class:"col", style:"flex:1"},
+    problem(sc, h("div", {class:"expr"}, "두 행렬  W =", mat(W), ",  X =", mat(X), "에 대하여"), [h("div", {class:"ptext"}, sc.text)], pin), padBlock(id, P, pin));
+  if (id === "s3") return s3View(sc, P, pin);
+  if (id === "s4") return h("div", {class:"col", style:"flex:1"},
+    problem(sc, h("div", {class:"expr"}, "행렬  Z =", mat(Z), "에 대하여"), [h("div", {class:"ptext"}, sc.text)], pin),
+    h("div", {class:"grid2", style:"gap:12px"}, ["A","B"].map(k => h("div", {class:"row", style:"background:var(--sunken);border-radius:12px;padding:10px 14px"}, h("span", {class:"chip amber"}, "반 " + k), h("span", {class:"grow small"}, "추천 후보지"),
+      h("select", {class:"input", style:"width:auto", disabled:P, onchange:e => { S.s4[k] = e.target.value; touch(); }}, h("option", {value:""}, "고르기"), ["후보지 가","후보지 나","추천 없음"].map(o => h("option", {value:o, selected:S.s4[k] === o}, o)))))),
+    padBlock(id, P, pin));
+  if (id === "s5") return s5View(sc, pin);
+  if (id === "s6") return s6View(sc, P, pin);
+  if (id === "s7") return s7View(sc, P, pin);
+  if (id === "s8") return s8View(sc, P, pin);
+}
+function s3View(sc, P, pin){
+  const [r, c] = S.s3sel;
+  const wc = W.map((row, i) => row.map(() => i === r ? "var(--row)" : null)), xc = X.map(row => row.map((_, j) => j === c ? "var(--col)" : null));
+  const names = [["반 A","반 B"],["후보지 가","후보지 나"]];
+  return h("div", {class:"col"},
+    problem(sc, h("div", {class:"expr"}, "두 행렬  W =", mat(W), ",  X =", mat(X), "에 대하여"), [h("div", {class:"ptext"}, sc.text)], pin),
+    h("div", {class:"row", style:"gap:18px"}, h("span", {class:"expr"}, "W", mat(W, wc), "×  X", mat(X, xc), "=  Z"),
+      h("div", {style:"display:grid;grid-template-columns:repeat(2,52px);gap:6px"}, [0,1].flatMap(i => [0,1].map(j => h("button", {class:"cellbtn" + (i === r && j === c ? " sel" : ""), disabled:P, "aria-label":`z${i+1}${j+1}`,
+        onclick:() => { S.s3sel = [i, j]; S.s3seen[`${i}${j}`] = true; touch(); if (Object.keys(S.s3seen).length >= 4) complete("s3"); render(); }}, String(Z[i][j])))))),
+    h("div", {class:"qbox"}, h("div", {style:"font-weight:700"}, `z${"₁₂"[r]}${"₁₂"[c]} (${names[0][r]} · ${names[1][c]}) = `, h("span", {style:"color:var(--row)"}, W[r][0]), " × ", h("span", {style:"color:var(--col)"}, X[0][c]), " + ", h("span", {style:"color:var(--row)"}, W[r][1]), " × ", h("span", {style:"color:var(--col)"}, X[1][c]), " = ", Z[r][c]),
+      h("div", {class:"small muted"}, `W의 ${r+1}행(${names[0][r]}의 선호도)과 X의 ${c+1}열(${names[1][c]}의 평가)을 같은 기준끼리 곱해 더했어요.`)),
+    h("div", {class:"tiny muted"}, `확인한 성분 ${Object.keys(S.s3seen).length} / 4`),
+    S.done.s3 ? h("div", {class:"verdict ok"}, "네 성분을 모두 확인했어요. AI 코치의 질문에 답해 보세요.") : null);
+}
+function s5View(sc, pin){
+  return h("div", {class:"col pinwrap"}, pin ? pin("상황 수정", "text") : null,
+    h("div", {class:"row", style:"gap:10px"}, h("i", {style:"width:22px;height:22px;border-radius:50%;background:var(--teal)"}), h("h2", null, "반 C는 갈 곳이 없다?")),
+    h("div", {class:"explore"}, h("span", {class:"chip", style:"background:var(--teal);color:#fff;font-size:14px;padding:5px 14px"}, "긴급 상황"),
+      h("div", {class:"col grow", style:"min-width:260px"}, h("div", {class:"ptext"}, sc.text),
+        sc.image ? h("img", {class:"pimg", src:imgSrc(sc.image), alt:"상황 그림"}) : null,
+        h("div", {class:"row", style:"gap:36px;align-items:flex-start"},
+          ttable("[표] 반 C의 선호도", ["반","체험","휴식"], [["반 C",2,2]]),
+          h("div", {class:"col", style:"gap:8px"}, h("span", {class:"chip amber"}, "[계산 결과] 판별 모델"), h("div", {class:"expr"}, "W", h("sub", null, "C"), "X =", mat([[2,2]]), mat(X), "=", mat([[8,6]]), " → f =", mat([[0,0]], [["var(--err)","var(--err)"]])))),
+        h("div", {class:"qbox"}, ["판단 기준과 가중치가 바뀌면 결과가 어떻게 변하는지 탐구하시오.", "반 C가 두 후보지 모두 0이 나온 원인을 찾으시오.", "판단 기준과 가중치를 다시 설계하여 반 C도 여행지를 고를 수 있게 하시오."].map((q, i) => h("div", null, h("b", null, i + 1), q))))));
+}
+function caseMats(){
+  const rnd = seeded((S.session?.code || "0") + (S.group || "g"));
+  const big = [20, 25, 30, 18][Math.floor(rnd() * 4)];
+  const out = [];
+  for (let m = 1; m <= Math.max(S.members, 2); m++) {
+    const b = big + m * 5;
+    out.push({c1:[[4, 3],[0, 4]].map((r, i) => r.map((v, j) => (m % 2 ? (i === 0 && j === 0) : (i === 1 && j === 1)) ? b : v)),
+              c2:[[4, 3],[0, 4]].map((r, i) => r.map((v, j) => (i === (m % 2) && j === (m % 2 ? 0 : 1)) ? -(m + 1) : v))});
+  }
+  return out;
+}
+function s6View(sc, P, pin){
+  const cases = ["경우 1 · 아주 큰 성분", "경우 2 · 음수 성분", "경우 3 · 단위행렬"];
+  const k = S.s6case, mats = caseMats(), me = mats[(S.member - 1) % mats.length] || mats[0];
+  const Wp = k === 0 ? me.c1 : k === 1 ? me.c2 : [[1,0],[0,1]];
+  const key = "s6_" + k;
+  return h("div", {class:"col", style:"flex:1"},
+    problem(Object.assign({}, sc, {num:String(5 + k).padStart(2, "0")}), h("div", {class:"expr"}, "행렬  X =", mat(X), "에 대하여"), [h("div", {class:"ptext"}, sc.text)], pin),
+    h("div", {class:"seg"}, cases.map((c, j) => h("button", {"aria-pressed":String(j === k), onclick:() => { S.s6case = j; render(); }}, c))),
+    h("div", {class:"row", style:"background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:8px 8px 8px 14px"},
+      h("span", {class:"small", style:"color:var(--teal);font-weight:700"}, "우리 모둠의 예상"),
+      h("input", {class:"grow", style:"border:1px solid var(--line2);border-radius:8px;padding:8px 12px;background:var(--bg)", placeholder:"계산하기 전에 결과를 예상해 적어 보세요", disabled:P, value:S.preds[k] || "", oninput:e => { S.preds[k] = e.target.value; }}),
+      h("button", {class:"btn primary sm", disabled:P, onclick:() => { if (!(S.preds[k]||"").trim()) return; addLog("me", `예상(${cases[k]}): ${S.preds[k]}`); S.predSent = {...(S.predSent||{}), [k]:true}; render(); }}, S.predSent?.[k] ? "제출함" : "제출")),
+    h("div", {class:"row", style:"gap:14px"}, h("span", {class:"chip amber"}, k === 2 ? "모둠이 함께" : `${S.member}번 · 나`), h("span", {class:"expr"}, "내 행렬  W′ =", mat(Wp), " 일 때  Z′ = W′X 를 계산하시오.")),
+    padBlock(key, P, pin, {expected:mul(Wp, X), W:Wp}));
+}
+function s7View(sc, P, pin){
+  const s = S.sim; const set = (k, i, v) => { if (i == null) s[k] = v; else s[k][i] = v; touch(); render(); };
+  const Zab = mul([s.A, s.B], X), Zc = mul([s.C], X), f = v => v >= s.n ? 1 : 0;
+  const sl = (label, k, i, max) => h("div", {class:"slider"}, h("span", null, label), h("input", {type:"range", min:0, max, value:i == null ? s[k] : s[k][i], disabled:P, "aria-label":label, oninput:e => set(k, i, Number(e.target.value))}), h("b", null, String(i == null ? s[k] : s[k][i])));
+  return h("div", {class:"col", style:"flex:1"},
+    problem(sc, h("div", {class:"expr"}, "반 C의 선호도  W", h("sub", null, "C"), " =", mat([[2,2]]), ",  X =", mat(X), "에 대하여"), [h("div", {class:"ptext"}, sc.text)], pin),
+    h("div", {style:"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px"},
+      h("div", {class:"col", style:"background:var(--sunken);border-radius:14px;padding:14px;gap:8px"},
+        sl("반 A · 체험","A",0,10), sl("반 A · 휴식","A",1,10), sl("반 B · 체험","B",0,10), sl("반 B · 휴식","B",1,10), sl("반 C · 체험","C",0,10), sl("반 C · 휴식","C",1,10), sl("기준값 n","n",null,20),
+        h("button", {class:"btn sm", disabled:P, onclick:() => { S.sim = {A:[4,3], B:[0,4], C:[2,2], n:10}; render(); }}, "처음 값으로")),
+      h("div", {class:"col"},
+        h("div", {class:"tiny muted"}, "반 A, B의 Z (2×2)"), h("div", {class:"expr"}, mat(Zab), "→ f(Z) =", mat(Zab.map(r => r.map(f)))),
+        h("div", {class:"tiny muted"}, "반 C의 Z (1×2)"), h("div", {class:"expr"}, mat(Zc), "→ f =", mat(Zc.map(r => r.map(f)), Zc.map(r => r.map(v => f(v) ? null : "var(--err)")))),
+        h("div", {class:"row"}, h("span", {class:"chip " + (Zc[0].some(v => f(v)) ? "ok" : "red")}, Zc[0].some(v => f(v)) ? "반 C 추천 있음" : "반 C 추천 없음")))),
+    padBlock("s7", P, pin, {free:true, label:"반 C가 둘 다 0이 나온 원인"}));
+}
+function s8View(sc, P, pin){
+  const rows = [["A",[4,3]],["B",[0,4]],["C",[2,2]]].map(([k, w]) => { const z = mul([w], X)[0]; const n = Number(S.nC[k]); const fv = z.map(v => v >= n ? 1 : 0); return {k, z, n, fv, rec: fv[0] + fv[1] === 1 ? (fv[0] ? "후보지 가" : "후보지 나") : "-"}; });
+  const allOne = rows.every(r => r.rec !== "-");
+  return h("div", {class:"col", style:"flex:1"},
+    problem(sc, sc.text, null, pin),
+    h("div", {style:"overflow-x:auto"}, h("table", {class:"dtable"}, h("thead", null, h("tr", null, ["반","z (가)","z (나)","기준값 n","f (가)","f (나)","추천"].map(t => h("th", null, t)))),
+      h("tbody", null, rows.map(r => h("tr", null, h("td", null, "반 " + r.k), h("td", null, r.z[0]), h("td", null, r.z[1]),
+        h("td", null, h("input", {type:"number", value:S.nC[r.k], disabled:P, "aria-label":`반 ${r.k} 기준값`, onchange:e => { S.nC[r.k] = Number(e.target.value); touch(); render(); }})),
+        h("td", null, r.fv[0]), h("td", null, r.fv[1]), h("td", null, r.rec !== "-" ? h("span", {class:"chip teal"}, r.rec) : h("span", {class:"muted"}, "-"))))))),
+    h("div", {class:"verdict " + (allOne ? "ok" : "wait")}, allOne ? "세 반 모두 후보지를 하나씩 추천받아요." : "아직 하나씩만 추천받지 못한 반이 있어요."),
+    padBlock("s8", P, pin, {free:true, label:"모둠 공유 · 판단 근거", needOK:allOne}));
+}
+
+/* --- 필기 영역 --- */
+const pads = {}; // key -> {strokes:[], tool}
+function padBlock(key, P, pin, opt = {}){
+  const st = pads[key] || (pads[key] = {strokes:[], tool:"pen"});
+  const v = S.verdict[key];
+  const tools = h("div", {class:"row", style:"gap:6px"},
+    ["pen","eraser"].map(t => { const b = h("button", {class:"tool", "aria-pressed":String(st.tool === t), "aria-label": t === "pen" ? "펜" : "지우개", onclick:() => { st.tool = t; render(); }}); b.innerHTML = ICON[t]; return b; }),
+    (() => { const b = h("button", {class:"tool", "aria-label":"되돌리기", onclick:() => { st.strokes.pop(); redraw(key); }}); b.innerHTML = ICON.undo; return b; })());
+  const free = opt.free;
+  return h("div", {class:"pad pinwrap", style:"margin-top:4px"}, pin ? pin("정답 수정", "answer") : null,
+    h("div", {class:"padbar"}, h("span", {class:"t"}, opt.label || "필기"), tools),
+    h("div", {class:"padwrap", "data-pad":key}, h("canvas", {"aria-label":"필기 영역. 손가락이나 펜으로 풀이를 쓰세요."})),
+    h("div", {class:"checkbar"},
+      v ? h("span", {class:"verdict " + (v === "ok" ? "ok" : v === "wait" ? "wait" : "no"), role:"status"}, v === "ok" ? (free ? "선생님께 전달했어요!" : "맞게 풀었어요!") : v === "wait" ? "확인하는 중…" : v === "nocap" ? "제출했어요 (AI 채점은 연결 전)" : "다시 풀어 보세요!") : null,
+      h("button", {class:"btn sm", disabled:P, onclick:() => { st.strokes = []; redraw(key); S.verdict[key] = null; render(); }}, "다시 쓰기"),
+      h("button", {class:"btn primary sm", disabled:P || (opt.needOK === false), onclick:() => checkPad(key, opt)}, free ? "제출하기" : "정답 확인하기")));
+}
+function mountPads(){
+  document.querySelectorAll("[data-pad]").forEach(wrap => {
+    const key = wrap.dataset.pad, cv = wrap.querySelector("canvas"), st = pads[key];
+    const fit = () => { const r = wrap.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr); redraw(key); };
+    fit(); new ResizeObserver(fit).observe(wrap);
+    let cur = null;
+    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    cv.addEventListener("pointerdown", e => { if (cv.closest(".preview-shell")) return; cv.setPointerCapture(e.pointerId); cur = {tool:st.tool, pts:[pt(e)]}; st.strokes.push(cur); touch(); });
+    cv.addEventListener("pointermove", e => { if (!cur) return; cur.pts.push(pt(e)); redraw(key); });
+    const end = () => { cur = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  });
+}
+function redraw(key){
+  const cv = document.querySelector(`[data-pad="${key}"] canvas`); if (!cv) return; const st = pads[key]; const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const ink = getComputedStyle(document.documentElement).getPropertyValue("--fg").trim() || "#191F28";
+  for (const s of st.strokes) {
+    ctx.globalCompositeOperation = s.tool === "eraser" ? "destination-out" : "source-over";
+    ctx.strokeStyle = ink; ctx.lineWidth = (s.tool === "eraser" ? 22 : 3.2) * (window.devicePixelRatio || 1);
+    ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x * cv.width, y * cv.height) : ctx.moveTo(x * cv.width, y * cv.height)); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+function padBlob(key){
+  return new Promise(res => {
+    const src = document.querySelector(`[data-pad="${key}"] canvas`); if (!src) return res(null);
+    const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    // 다크 모드에서도 흰 바탕 검은 글씨로 보냄
+    const st = pads[key]; x.lineCap = "round"; x.lineJoin = "round";
+    for (const s of st.strokes) { x.strokeStyle = s.tool === "eraser" ? "#fff" : "#111"; x.lineWidth = (s.tool === "eraser" ? 22 : 3.2) * (window.devicePixelRatio || 1); x.beginPath(); s.pts.forEach(([a, b], i) => i ? x.lineTo(a * c.width, b * c.height) : x.moveTo(a * c.width, b * c.height)); x.stroke(); }
+    c.toBlob(b => res(b), "image/png");
+  });
+}
+async function checkPad(key, opt){
+  const st = pads[key]; if (!st.strokes.length) return;
+  const stageId = key.startsWith("s6") ? "s6" : key;
+  touch();
+  if (opt.free) {
+    S.verdict[key] = "wait"; render();
+    let read = "";
+    if (cap.sample && cap.imgOK) { try { const b = await padBlob(key); const r = await cap.sample.json(`학생이 손으로 쓴 글을 읽어 그대로 옮겨라. JSON만: {"read":"읽은 내용"}`, {images:[b], modelTier:"default", cache:false}); read = clip(r?.read || "", 120); } catch {} }
+    S.verdict[key] = "ok"; addLog("me", (opt.label || "제출") + (read ? ": " + read : " (필기 제출)")); complete(stageId); render(); return;
+  }
+  const sc = scr(SCREEN_DEFAULTS.findIndex(s => s.id === stageId));
+  let expected = sc.answer;
+  if (opt.expected) expected = `Z′ = (${opt.expected.map(r => r.join(" ")).join(" ; ")}), 단 W′ = (${opt.W.map(r => r.join(" ")).join(" ; ")})`;
+  if (stageId === "s4") { const selOK = S.s4.A === "후보지 가" && S.s4.B === "후보지 나"; if (!selOK) { S.verdict[key] = "no"; S.wrong[stageId] = (S.wrong[stageId]||0) + 1; S.lastMis = "추천 후보지 선택 오류"; addLog("judge", "[추천 판단하기] 오답 · 추천 선택이 기준과 맞지 않음"); render(); return; } }
+  if (!cap.sample || !cap.imgOK) { S.verdict[key] = "nocap"; addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); render(); return; }
+  S.verdict[key] = "wait"; render();
+  try {
+    const b = await padBlob(key);
+    const r = await cap.sample.json(`너는 고등학교 수학 채점 보조다. 이미지는 학생이 태블릿에 손으로 쓴 풀이다.
+문제: ${sc.text}
+정답: ${expected}
+학생이 쓴 내용을 읽고, 최종 답이 정답과 같은지 판단하라. 표기 방식(괄호 모양, 띄어쓰기, 성분 사이 구분)은 따지지 말고 값과 위치만 본다. 식만 쓰고 값이 맞으면 정답으로 본다.
+JSON만 답하라: {"read":"학생이 쓴 내용을 한 줄로","correct":true 또는 false,"error":"틀렸다면 오류 유형을 10자 안팎으로(예: 행과 열을 바꿔 씀). 맞으면 빈 문자열"}`, {images:[b], modelTier:"default", cache:false});
+    const ok = r?.correct === true;
+    S.verdict[key] = ok ? "ok" : "no";
+    if (ok) { addLog("judge", `[${sc.title}] 정답 · ${clip(r.read, 50)}`); complete(stageId); }
+    else { S.wrong[stageId] = (S.wrong[stageId]||0) + 1; S.lastMis = clip(r?.error || "오답", 40); addLog("judge", `[${sc.title}] 오답 · ${S.lastMis} · 읽음: ${clip(r?.read, 40)}`); S.lastJudge = {read:r?.read, error:r?.error}; }
+  } catch (e) {
+    S.verdict[key] = e?.code === "rate_limited" ? null : "nocap";
+    if (e?.code !== "rate_limited") { addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); }
+  }
+  render();
+}
+
+/* --- AI 코치 --- */
+function coachRules(){
+  const c = (S.session || S.draft).coach;
+  return [c.noAnswer ? "정답이나 최종 값은 절대 직접 말하지 않는다. 질문과 힌트로 스스로 찾게 한다." : "",
+    `힌트는 최대 ${c.hints}단계까지만 주고, 그 뒤에도 막히면 [선생님!] 버튼을 눌러 보라고 권한다.`,
+    c.privacy ? "이름·연락처·주소 같은 개인정보는 묻지 않고, 학생이 쓰면 지우라고 안내한다." : "",
+    c.safety ? "수업과 무관하거나 위험한 요청은 정중히 거절하고 문제로 돌아오게 한다." : "",
+    c.critique ? "풀이와 생각에 대해서만 피드백하고 사람을 평가하지 않는다." : "",
+    `말투: ${c.tone}.`, c.extra ? "선생님 추가 지시: " + c.extra : ""].filter(Boolean).join("\n");
+}
+function chatFor(id){ const sc = scr(SCREEN_DEFAULTS.findIndex(s => s.id === id)); return S.chats[id] || (S.chats[id] = [{role:"assistant", content:sc.first}]); }
+function coachView(){
+  const id = STAGES[S.stage]; const chat = chatFor(id); const c = (S.session || S.draft).coach;
+  const send = async () => {
+    const inp = document.getElementById("coach-in"); const msg = (inp?.value || "").trim(); if (!msg || S.coachBusy) return;
+    chat.push({role:"user", content:clip(msg, 500)}); addLog("me", msg); touch(); S.coachBusy = true; render();
+    if (!cap.sample) { const n = chat.filter(m => m.role === "user").length; const hs = HINTS[id] || []; const lim = (S.session || S.draft).coach.hints;
+      const reply = n <= Math.min(lim, hs.length) ? `힌트 ${n}. ${hs[n-1]}` : "여기까지 힌트를 모두 봤어요. 모둠에서 한 번 더 이야기해 보고, 그래도 막히면 [선생님!] 버튼을 눌러 주세요.";
+      setTimeout(() => { chat.push({role:"assistant", content:reply}); addLog("ai", reply); S.coachBusy = false; render(); }, 400); return; }
+    const sc = scr(S.stage);
+    const ctx = `너는 고등학교 수학 수업의 AI 학습 코치다. 학생은 태블릿으로 모둠 활동 중이다.
+[선생님이 정한 규칙]
+${coachRules()}
+[지금 활동] ${sc.group} · ${sc.title}
+문제: ${sc.text}
+(교사용 정답 — 학생에게 직접 말하지 말 것): ${sc.answer}
+${S.lastJudge ? `최근 채점: 학생이 쓴 것 "${clip(S.lastJudge.read, 80)}", 오류 "${clip(S.lastJudge.error, 40)}"` : ""}
+답은 3문장 이내, 질문 하나로 끝낸다.`;
+    const turns = [{role:"user", content:ctx}, ...chat.slice(-10)];
+    if (turns[1]?.role === "assistant") turns.splice(1, 0, {role:"user", content:"(대화 시작)"});
+    const slot = {role:"assistant", content:"…"}; chat.push(slot);
+    try {
+      const r = await cap.sample(turns, {cache:false, onText:({text}) => { slot.content = text; const b = document.querySelector(".feed .bub.ai:last-child"); if (b) b.textContent = text; }});
+      slot.content = r.text; addLog("ai", r.text);
+    } catch (e) { slot.content = e?.code === "rate_limited" ? "요청이 많아요. 잠시 뒤 다시 물어봐 주세요." : e?.code === "not_granted" ? "AI 코치 사용이 허용되지 않았어요. 선생님께 도움을 요청해 주세요." : (e?.text || "답을 만들지 못했어요. 다시 물어봐 주세요."); }
+    S.coachBusy = false; render();
+  };
+  return h("aside", {class:"coach" + (S.coachOpen ? " open" : ""), "aria-label":"AI 코치"},
+    h("div", {class:"coachhead"}, h("span", {class:"avatar"}, "M"), h("b", {class:"grow"}, "AI 코치"), h("button", {class:"btn ghost sm", onclick:() => { S.coachOpen = false; render(); }}, "접기")),
+    h("div", {class:"feed"}, h("div", {class:"rules"}, `선생님이 정한 규칙 · ${c.noAnswer ? "정답 비공개 · " : ""}힌트 ${c.hints}단계 · ${c.tone}`),
+      chat.map(m => h("div", {class:"bub " + (m.role === "user" ? "me" : m.sys ? "sys" : "ai")}, m.content))),
+    h("form", {class:"composer", onsubmit:e => { e.preventDefault(); send(); }},
+      h("input", {id:"coach-in", placeholder:"막힌 곳을 말해 주세요", autocomplete:"off", "aria-label":"AI 코치에게 질문"}),
+      h("button", {class:"btn primary sm", type:"submit", disabled:S.coachBusy}, S.coachBusy ? "…" : "보내기")));
+}
+// 5분 동안 입력이 없으면 코치가 먼저 말을 건다
+setInterval(() => {
+  if (S.role !== "student" || S.view !== "stage" || S.idleSent) return;
+  if (now() - S.lastActive > 5 * 60000) {
+    S.idleSent = true; const chat = chatFor(STAGES[S.stage]);
+    chat.push({role:"assistant", content:"5분 동안 입력이 없어요", sys:true}, {role:"assistant", content:"지금 어디에서 멈췄나요? 편하게 말해 주세요."});
+    addLog("sys", "5분 동안 입력 없음 · 코치가 먼저 말을 걸었어요"); render();
+  }
+}, 15000);
+// 교사 대시보드는 30초마다 상태(멈춤 등)를 다시 계산
+setInterval(() => { if (S.role === "teacher" && S.view === "dash" && !S.modal && !document.activeElement?.matches("textarea,input")) render(); }, 30000);
+const mq = window.matchMedia("(max-width:980px)"); const setCoachBtn = () => document.documentElement.style.setProperty("--coachbtn", mq.matches ? "inline-flex" : "none"); mq.addEventListener?.("change", setCoachBtn); setCoachBtn();
+render();
+</script>
+</body>
+</html>
