@@ -7,7 +7,8 @@
 <meta name="claude:search" content="수학 목표 기반 시나리오(GBS) 수업 에이전트. 교사는 수업 정보를 넣어 AI로 수업 시나리오를 만들고 학생 화면을 점검한 뒤 접속 코드로 수업을 열어 실시간 대시보드로 모둠을 살핀다. 학생은 행렬의 곱셈 미션을 손글씨로 풀고 AI 코치의 힌트를 받으며 선생님을 호출한다. 노란색과 청록색의 태블릿 학습 앱 형태.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="teacher.css">
 <style>
 /* 레이아웃: 태블릿 가로(1194) 기준 앱 셸 — 상단바 + 본문 + (학생) 오른쪽 AI 코치 패널 */
 :root{
@@ -15,7 +16,7 @@
   --accent:#FFD84D; --accent-soft:#FFF4CC; --accent-ink:#7A5A00; --teal:#3B8291; --teal-soft:#EAF3F5;
   --err:#E5484D; --err-soft:#FDECEC; --ok:#16994A; --ok-soft:#E7F6EC; --orange:#F08C00; --row:#3182F6; --col:#FF8A3D;
   --shadow:0 4px 16px rgba(25,31,40,.06);
-  --font:"Gothic A1",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font:"Noto Sans KR","Gothic A1",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#14171C; --surface:#1D2127; --sunken:#252A31; --fg:#ECEFF3; --muted:#9AA3AE; --line:#2E343C; --line2:#3B424B;
@@ -93,7 +94,7 @@ textarea.input{resize:vertical;min-height:72px}
 .code-box{background:var(--accent-soft);border-radius:16px;padding:22px;text-align:center}
 .code-box .code{font-size:44px;font-weight:800;letter-spacing:4px;font-variant-numeric:tabular-nums}
 /* 문제(교과서 형식) */
-.prob{display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
+.prob{font-family:"Gothic A1",var(--font);display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
 .prob .l1{display:flex;align-items:center;gap:0}
 .prob .l1.top{align-items:flex-start}
 .pnum{flex:none;width:96px;display:flex;align-items:center;gap:8px;height:26px}
@@ -194,6 +195,14 @@ textarea.input{resize:vertical;min-height:72px}
 .roleCard:hover{border-color:var(--accent)}
 .notice{background:var(--teal-soft);color:var(--teal);border-radius:12px;padding:10px 14px;font-size:13px}
 .warnline{background:var(--err-soft);color:var(--err);border-radius:12px;padding:10px 14px;font-size:13px}
+.sh{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:68px;background:var(--surface);display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.sh.pv{position:static;height:60px}
+.sh .logo{height:46px;border:0;background:none;padding:0;cursor:pointer;flex:none}
+.sh .logo img{height:46px;display:block}
+.sh .sp{flex:1}
+.xpill{display:inline-flex;align-items:center;gap:6px;background:var(--sunken);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;white-space:nowrap}
+.mascot{width:34px;height:34px;object-fit:cover;object-position:0 30%;border-radius:50%;background:var(--accent-soft)}
+@media (max-width:700px){.sh .who .txt,.sh .pillsel{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -201,6 +210,7 @@ textarea.input{resize:vertical;min-height:72px}
 
 <div class="app" id="app"></div>
 <script src="ai.js"></script>
+<script src="teacher.js"></script>
 
 <script>
 "use strict";
@@ -254,71 +264,71 @@ const W = [[4,3],[0,4]], X = [[3,0],[1,3]], Z = mul(W, X);
 function defaultScenario(){
   return {
     info:{ school:"고등학교", grade:"1", level:"중", subject:"공통수학1", unit1:"Ⅲ. 행렬", unit2:"1. 행렬의 연산", unit3:"행렬의 곱셈",
-      goal:"실생활 자료를 행렬로 나타내고, 행렬의 곱셈으로 결과를 계산해 의미를 해석할 수 있다." },
-    coach:{ noAnswer:true, privacy:true, safety:true, critique:true, hints:3, tone:"친근한 존댓말", extra:"힌트 3단계 뒤에도 막히면 [선생님!] 버튼을 눌러 보라고 안내해 주세요." },
+      goal:"1. 입력 정보와 가중치를 행렬로 표현하고 곱셈을 수행한다.\n2. 행렬의 요소가 바뀔 때 달라지는 결과를 해석한다.\n3. 수학적 근거를 바탕으로 실생활 문제를 해결한다." },
+    coach:{ noAnswer:true, privacy:true, safety:true, critique:true, hints:3, tone:"친근한 반말", extra:"용어는 교과서 표현을 그대로 써 주세요.", usage:{a:"풀이를 낸 뒤 사용", b:"풀이를 낸 뒤 사용", c:"사용 안 함", d:"사용"} },
     gbs:{ title:"수학여행지 선정위원회",
-      mission:"세 반의 선호와 후보지 평가를 반영해 학년 수학여행지를 추천한다.",
-      cover:"반마다 원하는 여행 스타일이 달라 학생회 게시판이 시끌시끌하다. 학생회가 수학여행지 선정위원회를 꾸렸다.",
-      role:"수학여행지 선정위원회 위원 (모둠당 4명)",
-      ops:"자료를 행렬로 나타내기 → 곱셈으로 점수 계산 → 반 C 원인 찾기 → 판단 기준 다시 정하기",
-      resources:"반별 선호도표, 후보지 평가표, 행렬 계산 시뮬레이터, 교과서 112~115쪽",
-      feedback:"AI 코치 힌트(3단계), 선생님 수행 평가와 코인, 모둠 성찰(패들렛)",
-      flow:[{stage:"도입",min:5,desc:"미션 확인"},{stage:"탐구 1",min:20,desc:"행렬로 나타내고 추천 판단하기"},{stage:"탐구 2",min:18,desc:"반 C의 원인 찾고 기준 바꾸기"},{stage:"정리",min:7,desc:"패들렛 성찰과 과제 안내"}] },
+      mission:"반마다 알맞은 수학여행지를 하나씩 추천하는 판별 모델을 만들고, 수학적 근거와 함께 학생회에 보고한다.",
+      cover:"올해부터 반마다 수학여행지를 직접 정한다. 의견이 갈리자 학생회는 모든 반의 선호를 공정하게 반영하려고 수학으로 정하기로 했다.",
+      role:"수학여행지 선정위원회 데이터분석팀 (모둠당 4명)",
+      ops:"반별 선호와 후보지 평가를 행렬로 나타내기 → 곱셈으로 추천 판단 → 반 C의 원인 찾기 → 판단 기준 다시 정하기",
+      resources:"반별 선호도표, 후보지 평가표, 활동지, 가중치 시뮬레이터, 교과서 112~115쪽",
+      feedback:"AI 코치의 3단계 힌트, 교사의 순회지도와 수행 평가, 모둠 내 동료 피드백",
+      flow:[{stage:"도입",min:5,desc:"미션 확인"},{stage:"탐구 1",min:20,desc:"행렬로 나타내고 추천 판단하기"},{stage:"탐구 2",min:18,desc:"반 C의 원인 찾고 기준 바꾸기"},{stage:"정리",min:7,desc:"성찰(KWL)과 과제 안내"}] },
     screens: SCREEN_DEFAULTS.map(s => ({...s})),
   };
 }
 const SCREEN_DEFAULTS = [
   {id:"s1", group:"탐구 1", title:"행렬로 나타내기", num:"01",
     text:"다음 [표 1]은 두 반의 여행 스타일 선호도를, [표 2]는 두 후보지의 평가 점수를 나타낸 것이다. [표 1]을 행렬 W로, [표 2]를 행렬 X로 나타내시오. (단, X의 행은 체험·휴식, 열은 후보지 가·나이다.)",
-    answer:"W = (4 3 ; 0 4),  X = (3 0 ; 1 3)", first:"X의 첫 번째 열에는 무엇이 와야 할까요? [표 2]에서 후보지 가의 점수가 어느 방향으로 놓여 있는지 보세요.", image:null},
+    answer:"W = (4 3 ; 0 4),  X = (3 0 ; 1 3)", first:"X의 첫 번째 열에는 무엇이 와야 할까? [표 2]에서 후보지 가의 점수가 어느 방향으로 놓여 있는지 비교해 봐.", image:null},
   {id:"s2", group:"탐구 1", title:"행렬의 곱셈", num:"02",
     text:"행렬 Z = WX를 구하시오. 또, 각 성분이 어떤 두 정보를 곱해 더한 값인지 말하시오.",
-    answer:"Z = (15 9 ; 4 12)  (예: z₁₁ = 4×3 + 3×1 = 15)", first:"z₁₁은 W의 몇 번째 행과 X의 몇 번째 열을 짝지어 만들까요?", image:null},
+    answer:"Z = (15 9 ; 4 12)  (예: z₁₁ = 4×3 + 3×1 = 15)", first:"z₁₁은 W의 몇 번째 행과 X의 몇 번째 열을 짝지어 만들까?", image:null},
   {id:"s3", group:"탐구 1", title:"행·열 대응 보기", num:"03",
     text:"행렬 Z = WX의 각 성분을 눌러, 그 값을 만든 W의 행과 X의 열을 확인하시오.",
-    answer:"네 성분을 모두 눌러 확인", first:"z₁₂와 z₂₂를 비교하면 반 A와 반 B 중 누가 후보지 나를 더 좋아할까요?", image:null},
+    answer:"네 성분을 모두 눌러 확인", first:"z₁₂와 z₂₂를 비교하면 반 A와 반 B 중 누가 후보지 나를 더 좋아할까?", image:null},
   {id:"s4", group:"탐구 1", title:"추천 판단하기", num:"04",
     text:"행렬 Z에 판단 기준 f(z) = 1 (z ≥ 10), f(z) = 0 (z < 10)을 적용하여 f(Z)를 구하고, 각 반에 추천할 후보지를 정하시오.",
-    answer:"f(Z) = (1 0 ; 0 1), 반 A → 후보지 가, 반 B → 후보지 나", first:"z₁₁ = 15는 기준값 10보다 큰가요, 작은가요?", image:null},
+    answer:"f(Z) = (1 0 ; 0 1), 반 A → 후보지 가, 반 B → 후보지 나", first:"z₁₁ = 15는 기준값 10보다 커, 작아?", image:null},
   {id:"s5", group:"탐구 2", title:"긴급 상황", num:"",
     text:"반 C는 체험도 휴식도 \"그저 그렇다\"고 답했다. 우리가 만든 판별 모델에 반 C의 선호도를 넣어 보니, 두 후보지 모두 비추천(0)이 나왔다. 단, 반 C 학생들은 선호도를 바꿀 생각이 없다.",
-    answer:"-", first:"반 C의 가중합은 몇과 몇이 나왔나요? 기준값 10과 비교해 보세요.", image:null},
+    answer:"-", first:"반 C의 가중합은 몇과 몇이 나왔어? 기준값 10과 비교해 봐.", image:null},
   {id:"s6", group:"탐구 2", title:"경우별 예시 계산", num:"05",
     text:"W′의 성분이 바뀔 때 Z′ = W′X가 어떻게 달라지는지 예상한 뒤, 직접 계산하여 비교하시오. (단, 행렬의 수는 모둠마다 다르다.)",
-    answer:"자기 W′에 대해 Z′ = W′X", first:"계산 전에 \"내 행렬에서는 Z′의 어느 칸이 달라질까?\"를 먼저 예상해 보세요.", image:null},
+    answer:"자기 W′에 대해 Z′ = W′X", first:"계산 전에 \"내 행렬에서는 Z′의 어느 칸이 달라질까?\"를 먼저 예상해 봐.", image:null},
   {id:"s7", group:"탐구 2", title:"시뮬레이터", num:"06",
     text:"시뮬레이터에서 가중치와 기준값 n을 바꾸어 보며, 반 C의 추천 결과가 모두 0이 된 원인을 설명하시오. (단, 반 C는 1×2 행렬로 따로 계산한다.)",
-    answer:"반 C의 가중합 8, 6이 기준값 10보다 작기 때문", first:"기준값을 7로 낮추면 반 C의 결과는 어떻게 바뀌나요?", image:null},
+    answer:"반 C의 가중합 8, 6이 기준값 10보다 작기 때문", first:"기준값을 7로 낮추면 반 C의 결과는 어떻게 바뀔까?", image:null},
   {id:"s8", group:"탐구 2", title:"판단 기준 재설계", num:"07",
     text:"세 반이 모두 후보지를 하나씩만 추천받도록 반마다 기준값 n을 정하고, 그렇게 정한 근거를 쓰시오.",
-    answer:"예: 반 A n=12, 반 B n=8, 반 C n=7 (두 가중합 사이)", first:"하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해요. 반 C의 두 값은 무엇인가요?", image:null},
+    answer:"예: 반 A n=12, 반 B n=8, 반 C n=7 (두 가중합 사이)", first:"하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해. 반 C의 두 값은 뭐야?", image:null},
 ];
 const STAGES = SCREEN_DEFAULTS.map(s => s.id);
 /* AI 연결 전 코치가 쓰는 단계별 힌트 (질문할 때마다 하나씩) */
 const HINTS = {
-  s1:["W의 행은 반(반 A, 반 B), 열은 여행 스타일(체험, 휴식)이에요. [표 1]을 그대로 옮겨 보세요.","X는 행이 체험·휴식, 열이 후보지 가·나예요. [표 2]는 후보지가 행으로 놓여 있으니 방향을 바꿔 적어야 해요.","후보지 가의 점수(체험 3, 휴식 1)가 X의 첫 번째 열에 세로로 들어가요."],
-  s2:["z₁₁은 W의 1행과 X의 1열을 같은 위치끼리 곱해서 더해요.","z₁₁ = 4×3 + 3×1 처럼 계산해 보세요. 나머지 성분도 같은 방법이에요.","2×2 행렬끼리 곱하면 결과도 2×2예요. 네 칸을 모두 채웠는지 확인해 보세요."],
-  s3:["성분을 하나 누르면 그 값을 만든 W의 행(파랑)과 X의 열(주황)이 표시돼요.","z₁₂와 z₂₂는 둘 다 후보지 나의 점수예요. 어느 반의 값이 더 큰가요?","네 성분을 모두 눌러 보면 '행 = 반, 열 = 후보지'라는 규칙이 보일 거예요."],
-  s4:["Z의 각 성분이 10 이상이면 1, 10 미만이면 0으로 바꿔요.","f(Z)에서 1이 있는 자리가 그 반에 추천하는 후보지예요. 행은 반, 열은 후보지예요.","반 A는 1행, 반 B는 2행을 보면 돼요. 1이 몇 번째 열에 있나요?"],
-  s5:["반 C의 선호도 (2, 2)에 X를 곱하면 가중합이 얼마인가요?","8과 6을 기준값 10과 비교해 보세요.","선호도를 바꿀 수 없다면, 바꿀 수 있는 것은 무엇일까요?"],
-  s6:["먼저 결과를 예상해서 적은 뒤에 계산해 보세요.","바뀐 성분이 있는 행만 결과가 달라져요. 어느 행이 바뀌었나요?","음수 성분이 있으면 그 기준의 점수가 오히려 깎여요. 계산 결과로 확인해 보세요."],
-  s7:["기준값 n을 천천히 낮춰 보세요. 반 C의 결과가 언제 바뀌나요?","반 C의 가중합은 8과 6이에요. 둘 다 10보다 작다는 것이 핵심이에요.","원인을 '가중합'과 '기준값'이라는 말을 넣어 한 문장으로 써 보세요."],
-  s8:["하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해요.","반 A는 15와 9, 반 B는 4와 12, 반 C는 8과 6이에요.","정한 기준값이 왜 공정한지 근거를 함께 적어 보세요."],
+  s1:["W의 행은 반(반 A, 반 B), 열은 여행 스타일(체험, 휴식)이야. [표 1]을 그대로 옮겨 봐.","X는 행이 체험·휴식, 열이 후보지 가·나야. [표 2]는 후보지가 행으로 놓여 있으니까 방향을 바꿔 적어야 해.","후보지 가의 점수(체험 3, 휴식 1)가 X의 첫 번째 열에 세로로 들어가."],
+  s2:["z₁₁은 W의 1행과 X의 1열을 같은 위치끼리 곱해서 더해.","z₁₁ = 4×3 + 3×1 처럼 계산해 봐. 나머지 성분도 같은 방법이야.","2×2 행렬끼리 곱하면 결과도 2×2야. 네 칸을 모두 채웠는지 확인해 봐."],
+  s3:["성분을 하나 누르면 그 값을 만든 W의 행(파랑)과 X의 열(주황)이 표시돼.","z₁₂와 z₂₂는 둘 다 후보지 나의 점수야. 어느 반의 값이 더 커?","네 성분을 모두 눌러 보면 '행 = 반, 열 = 후보지'라는 규칙이 보일 거야."],
+  s4:["Z의 각 성분이 10 이상이면 1, 10 미만이면 0으로 바꿔.","f(Z)에서 1이 있는 자리가 그 반에 추천하는 후보지야. 행은 반, 열은 후보지야.","반 A는 1행, 반 B는 2행을 보면 돼. 1이 몇 번째 열에 있어?"],
+  s5:["반 C의 선호도 (2, 2)에 X를 곱하면 가중합이 얼마야?","8과 6을 기준값 10과 비교해 봐.","선호도를 바꿀 수 없다면, 바꿀 수 있는 건 뭘까?"],
+  s6:["먼저 결과를 예상해서 적은 다음에 계산해 봐.","바뀐 성분이 있는 행만 결과가 달라져. 어느 행이 바뀌었어?","음수 성분이 있으면 그 기준의 점수가 오히려 깎여. 계산 결과로 확인해 봐."],
+  s7:["기준값 n을 천천히 낮춰 봐. 반 C의 결과가 언제 바뀌어?","반 C의 가중합은 8과 6이야. 둘 다 10보다 작다는 게 핵심이야.","원인을 '가중합'과 '기준값'이라는 말을 넣어 한 문장으로 써 봐."],
+  s8:["하나만 추천받으려면 기준값이 그 반의 두 가중합 사이에 있어야 해.","반 A는 15와 9, 반 B는 4와 12, 반 C는 8과 6이야.","정한 기준값이 왜 공정한지 근거도 같이 적어 봐."],
 };
 
 /* ---------- 상태 ---------- */
 const S = {
   role: null, view: "home",
   // 교사
-  draft: ls.get("moa-draft", null) || defaultScenario(), tStep: 1, previewIdx: 0, modal: null, code: ls.get("moa-teacher-code", null),
-  groups: {}, selGroup: null, toast: null, coinsByGroup: {}, gbsBusy: false, gbsErr: "",
+  draft: ls.get("moa-draft-v2", null) || defaultScenario(), tStep: 1, previewIdx: 0, modal: null, code: ls.get("moa-teacher-code", null),
+  tTab: "groups", groups: {}, selGroup: null, toast: null, coinsByGroup: {}, gbsBusy: false, gbsErr: "",
   // 학생
-  session: null, joinCode: "", joinErr: "", group: null, member: 1, members: 4, promise: false,
+  session: null, joinCode: DEMO_CODE, joinErr: "", group: null, groupNo: 1, attempts: {}, judged: {}, misCounts: {}, lastWrong: null, lastOkAt: 0, member: 1, members: 4, promise: false,
   stage: 0, xp: 0, coins: 0, coinHist: [], done: {}, wrong: {}, log: [], helpAt: 0, lastActive: now(), idleSent: false,
   verdict: {}, chats: {}, coachBusy: false, coachOpen: false, preds: {}, s3seen: {}, s3sel: [0,0], s4: {A:"", B:""}, s6case: 0,
   sim: {A:[4,3], B:[0,4], C:[2,2], n:10}, nC: {A:12, B:8, C:7},
 };
-function saveDraft(){ ls.set("moa-draft", S.draft); }
+function saveDraft(){ ls.set("moa-draft-v2", S.draft); }
 
 /* ---------- 메시지 버스: room(여러 기기) + BroadcastChannel(같은 브라우저) ---------- */
 let bc = null, namedRoom = null, roomCode = null, peerUnsub = null, coinUnsub = null, coinDocUnsub = null;
@@ -357,7 +367,8 @@ function publish(){
     if (S.role !== "student" || !S.group) return;
     const st = { role:"student", group:clip(S.group,24), member:S.member, members:S.members, stage:S.stage, done:Object.keys(S.done),
       wrong:S.wrong[STAGES[S.stage]]||0, wrongTotal:Object.values(S.wrong).reduce((a,b)=>a+b,0), helpAt:S.helpAt, lastActive:S.lastActive, xp:S.xp,
-      mis:clip(S.lastMis||"", 40), log:S.log.slice(-6).map(l => ({t:l.t, k:l.k, s:clip(l.s, 70)})) };
+      mis:clip(S.lastMis||"", 40), no:S.groupNo, short:clip(S.groupShort || S.group, 16), attempts:S.attempts, judged:S.judged, wrongMap:S.wrong, misCounts:S.misCounts,
+      lastWrong:S.lastWrong, lastOkAt:S.lastOkAt, log:S.log.slice(-20).map(l => ({t:l.t, k:l.k, s:clip(l.s, 90)})) };
     try { bc?.postMessage({type:"presence", id:tabId, state:st}); } catch {}
     namedRoom?.presence(st).catch(()=>{});
   }, 250);
@@ -369,7 +380,12 @@ function recomputeGroups(){
   const g = {};
   for (const p of Object.values(localPeers)) {
     const name = clip(String(p.group || "모둠"), 24);
-    const cur = g[name] || (g[name] = {name, stage:0, done:new Set(), wrong:0, wrongTotal:0, helpAt:0, lastActive:0, xp:0, mis:"", log:[], devices:0});
+    const cur = g[name] || (g[name] = {name, no:Number(p.no)||0, short:String(p.short || name), stage:0, done:new Set(), wrong:0, wrongTotal:0, helpAt:0, lastActive:0, xp:0, mis:"", log:[], devices:0,
+      attempts:{}, judged:{}, wrongMap:{}, misCounts:{}, lastWrong:null, lastOkAt:0});
+    const addMap = (dst, src) => { if (src && typeof src === "object") for (const [k, v] of Object.entries(src)) { if (Array.isArray(v)) { const d = dst[k] || [0, 0]; dst[k] = [d[0] + (Number(v[0])||0), d[1] + (Number(v[1])||0)]; } else dst[k] = (dst[k] || 0) + (Number(v) || 0); } };
+    addMap(cur.attempts, p.attempts); addMap(cur.judged, p.judged); addMap(cur.wrongMap, p.wrongMap); addMap(cur.misCounts, p.misCounts);
+    if (p.lastWrong && (!cur.lastWrong || p.lastWrong.t > cur.lastWrong.t)) cur.lastWrong = {stage:String(p.lastWrong.stage), err:String(p.lastWrong.err), t:Number(p.lastWrong.t)||0};
+    cur.lastOkAt = Math.max(cur.lastOkAt, Number(p.lastOkAt)||0);
     cur.devices++; cur.stage = Math.max(cur.stage, Number(p.stage)||0); (Array.isArray(p.done)?p.done:[]).forEach(d => cur.done.add(String(d)));
     cur.wrong = Math.max(cur.wrong, Number(p.wrong)||0); cur.wrongTotal += Number(p.wrongTotal)||0; cur.helpAt = Math.max(cur.helpAt, Number(p.helpAt)||0);
     cur.lastActive = Math.max(cur.lastActive, Number(p.lastActive)||0); cur.xp = Math.max(cur.xp, Number(p.xp)||0); if (p.mis) cur.mis = String(p.mis);
@@ -388,7 +404,7 @@ async function saveSession(code, data){
 }
 async function loadSession(code){
   if (cap.db) { try { const snap = await cap.db.doc("sessions/" + code).get(); if (snap.exists) return snap.data(); } catch {} }
-  return ls.get("moa-session-" + code, null);
+  return ls.get("moa-session-" + code, null) || (code === DEMO_CODE ? { ...defaultScenario(), code } : null);
 }
 function onDbReady(){ if (S.role === "student" && S.session && S.group) watchCoins(); }
 function watchCoins(){
@@ -424,7 +440,7 @@ function topbar(mid, right){
 /* ---------- 첫 화면 ---------- */
 function homeView(){
   return h("div", {class:"app"},
-    topbar(h("span", {class:"muted small"}, "수학 GBS 수업 에이전트"), null),
+    h("header", {class:"th"}, h("span", {class:"logo"}, h("img", {src:"logo.png", alt:"모아 AI 수학 데이터 분석 코치"})), h("span", {class:"sp"}), h("span", {class:"small muted"}, "수학 GBS 수업 에이전트")),
     h("main", {class:"content", style:"max-width:920px;margin:0 auto;width:100%"},
       h("div", {class:"hero"}, h("span", {class:"chip amber"}, "공통수학1 · 행렬의 곱셈"), h("h1", {style:"margin-top:12px"}, "수학여행지 선정위원회"),
         h("p", {class:"muted", style:"margin:8px 0 0"}, "선생님은 수업을 준비하고 진행하며, 학생은 미션을 풀고 AI 코치의 도움을 받습니다.")),
@@ -437,61 +453,8 @@ function homeView(){
     ));
 }
 
-/* ======================================================================
-   교사 화면
-   ====================================================================== */
-function teacherView(){
-  const right = [
-    h("button", {class:"btn ghost sm", onclick:() => { S.view = "prep"; S.tStep = 1; render(); }}, "수업 준비"),
-    h("button", {class:"btn ghost sm", onclick:() => { if (!S.code) return; S.view = "dash"; render(); }, disabled:!S.code}, "대시보드"),
-    h("button", {class:"btn ghost sm", onclick:() => { S.role = null; render(); }}, "나가기"),
-  ];
-  const mid = S.view === "dash" ? h("span", {class:"small", style:"font-weight:700"}, "수업 진행 중 · " + fmtCode(S.code)) : h("span", {class:"small", style:"font-weight:700"}, "수업 준비");
-  return h("div", {class:"app"}, topbar(mid, right),
-    h("main", {class:"content"}, S.view === "dash" ? dashView() : prepView()),
-    S.modal ? modalView() : null, S.toast && S.view === "dash" ? toastView() : null);
-}
 const fmtCode = c => c ? "MOA " + c : "";
-function stepsBar(){
-  const L = ["수업 정보 입력", "시나리오 검토·확정", "접속 코드"];
-  return h("div", {class:"steps"}, L.map((t, i) => h("span", {class: S.tStep === i + 1 ? "on" : ""}, `${i+1} ${t}`)));
-}
 function seg(opts, val, on){ return h("div", {class:"seg", role:"group"}, opts.map(o => h("button", {type:"button", "aria-pressed": String(o === val), onclick:() => on(o)}, o))); }
-function prepView(){
-  if (S.tStep === 1) return prep1(); if (S.tStep === 2) return prep2(); if (S.tStep === 21) return prepPreview(); return prep3();
-}
-function prep1(){
-  const d = S.draft, info = d.info, c = d.coach;
-  const upd = (o, k) => e => { o[k] = e.target.value; saveDraft(); };
-  const rule = (k, t, desc) => h("div", {class:"rule"}, h("div", {class:"grow"}, h("div", {style:"font-weight:700;font-size:14px"}, t), h("div", {class:"tiny muted"}, desc)),
-    h("button", {class:"toggle", "aria-pressed":String(!!c[k]), "aria-label":t, onclick:() => { c[k] = !c[k]; saveDraft(); render(); }}));
-  return h("div", {class:"col", style:"gap:16px"},
-    h("div", {class:"row"}, h("div", {class:"grow"}, stepsBar()), h("button", {class:"btn primary", onclick:genGBS, disabled:S.gbsBusy}, S.gbsBusy ? "시나리오 만드는 중…" : "시나리오 만들기")),
-    S.gbsErr ? h("div", {class:"warnline"}, S.gbsErr) : null,
-    h("div", {class:"grid2"},
-      h("section", {class:"card col"}, h("h2", null, "수업 정보"),
-        h("div", {class:"field"}, h("label", null, "학교급"), seg(["초등학교","중학교","고등학교"], info.school, v => { info.school = v; saveDraft(); render(); })),
-        h("div", {class:"grid2", style:"gap:12px"},
-          h("div", {class:"field"}, h("label", null, "학년"), seg(["1","2","3"], info.grade, v => { info.grade = v; saveDraft(); render(); })),
-          h("div", {class:"field"}, h("label", null, "난이도"), seg(["하","중","상"], info.level, v => { info.level = v; saveDraft(); render(); }))),
-        h("div", {class:"field"}, h("label", {for:"f-sub"}, "교과목"), h("input", {id:"f-sub", class:"input", value:info.subject, oninput:upd(info, "subject")})),
-        h("div", {class:"grid3", style:"gap:10px"},
-          h("div", {class:"field"}, h("label", {for:"f-u1"}, "대단원"), h("input", {id:"f-u1", class:"input", value:info.unit1, oninput:upd(info, "unit1")})),
-          h("div", {class:"field"}, h("label", {for:"f-u2"}, "중단원"), h("input", {id:"f-u2", class:"input", value:info.unit2, oninput:upd(info, "unit2")})),
-          h("div", {class:"field"}, h("label", {for:"f-u3"}, "소단원"), h("input", {id:"f-u3", class:"input", value:info.unit3, oninput:upd(info, "unit3")}))),
-        h("div", {class:"field"}, h("label", {for:"f-goal"}, "학습 목표"), h("textarea", {id:"f-goal", class:"input", oninput:upd(info, "goal")}, info.goal)),
-        h("div", {class:"field"}, h("label", {for:"f-pdf"}, "교과서 PDF (선택)"), h("input", {id:"f-pdf", type:"file", accept:"application/pdf", class:"input", onchange:e => { info.pdf = e.target.files[0]?.name || ""; saveDraft(); render(); }}),
-          info.pdf ? h("span", {class:"tiny muted"}, "선택됨: " + info.pdf + " (파일 이름만 기록되며 수업 설계 참고용입니다)") : null)),
-      h("section", {class:"card col", style:"gap:4px"}, h("div", {class:"row"}, h("h2", {class:"grow"}, "AI 코치 설정"), h("span", {class:"chip teal"}, "학생에게 적용")),
-        h("p", {class:"tiny muted", style:"margin:0 0 6px"}, "수업 중 AI 코치는 아래 규칙 안에서만 답합니다."),
-        rule("noAnswer", "정답 바로 알려주지 않기", "질문과 힌트로 스스로 찾게 합니다."),
-        rule("privacy", "개인정보 보호", "이름·연락처 같은 정보는 묻지 않고, 입력하면 지우도록 안내합니다."),
-        rule("safety", "AI 안전", "수업과 무관하거나 위험한 요청은 정중히 거절합니다."),
-        rule("critique", "비판과 비난 구분", "풀이와 생각에 대해서만 피드백하고, 사람을 평가하지 않습니다."),
-        h("div", {class:"field", style:"margin-top:10px"}, h("label", null, "선생님을 부르기 전 힌트"), seg(["1단계","2단계","3단계"], c.hints + "단계", v => { c.hints = Number(v[0]); saveDraft(); render(); })),
-        h("div", {class:"field", style:"margin-top:10px"}, h("label", null, "말투"), seg(["친근한 존댓말","차분한 존댓말","짧고 간단하게"], c.tone, v => { c.tone = v; saveDraft(); render(); })),
-        h("div", {class:"field", style:"margin-top:10px"}, h("label", {for:"f-extra"}, "추가 지시 (선택)"), h("textarea", {id:"f-extra", class:"input", oninput:upd(c, "extra")}, c.extra)))));
-}
 async function genGBS(){
   const d = S.draft;
   if (!cap.sample) { S.tStep = 2; S.gbsErr = ""; render(); return; }
@@ -515,124 +478,6 @@ GBS 구성요소를 한국어로, 고등학생에게 자연스러운 문장으�
     S.gbsErr = e?.code === "not_granted" ? "AI 사용이 허용되지 않아 기본 시나리오로 진행합니다." : e?.code === "rate_limited" ? "AI 요청이 많습니다. 잠시 뒤 다시 눌러 주세요. 지금은 기본 시나리오로 진행합니다." : "시나리오를 만들지 못해 기본 시나리오로 진행합니다.";
     S.tStep = 2;
   } finally { S.gbsBusy = false; render(); }
-}
-function prep2(){
-  const g = S.draft.gbs, i = S.draft.info;
-  const rows = [["임무","mission"],["커버 스토리","cover"],["역할","role"],["운영 활동","ops"],["학습 자원","resources"],["피드백","feedback"]];
-  const total = g.flow.reduce((t, f) => t + f.min, 0);
-  const colors = ["var(--line2)","var(--row)","var(--accent)","var(--teal)","var(--col)","var(--orange)"];
-  return h("div", {class:"col", style:"gap:16px"},
-    h("div", {class:"row"}, h("div", {class:"grow"}, stepsBar()),
-      h("button", {class:"btn", onclick:() => { S.tStep = 1; render(); }}, "다시 만들기"), h("button", {class:"btn primary", onclick:confirmScenario}, "시나리오 확정")),
-    S.gbsErr ? h("div", {class:"warnline"}, S.gbsErr) : null,
-    !i.unit3.includes("곱셈") ? h("div", {class:"notice"}, "학생 활동 화면은 현재 '행렬의 곱셈' 템플릿으로 제공됩니다. 문제 문장은 학생 화면 점검에서 고칠 수 있습니다.") : null,
-    h("div", {style:"display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px"},
-      h("section", {class:"card"},
-        h("h2", null, g.title), h("p", {class:"tiny muted", style:"margin:4px 0 8px"}, `AI가 작성한 초안 · ${i.school} ${i.grade}학년 ${i.subject} · ${i.unit3}`),
-        rows.map(([t, k]) => h("div", {class:"gbs"}, h("b", null, t), h("div", {class:"small"}, g[k]),
-          h("button", {class:"btn ghost sm", style:"color:var(--teal)", onclick:() => { S.modal = {type:"gbs", key:k, label:t, val:g[k]}; render(); }}, "수정"))),
-        h("div", {class:"row", style:"justify-content:flex-end;margin-top:14px"}, h("button", {class:"btn primary", onclick:() => { S.tStep = 21; S.previewIdx = 0; render(); }}, "학생 화면 자세히 보기 →"))),
-      h("section", {class:"card col"}, h("div", {class:"row"}, h("h2", {class:"grow"}, "수업 흐름"), h("span", {class:"chip teal"}, total + "분")),
-        h("div", {style:"display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px"}, g.flow.map((f, k) => h("i", {style:`flex:${f.min};background:${colors[k%colors.length]}`}))),
-        g.flow.map((f, k) => h("div", {class:"row", style:"gap:10px;align-items:flex-start"}, h("i", {style:`width:8px;height:8px;border-radius:50%;margin-top:7px;background:${colors[k%colors.length]}`}),
-          h("div", {class:"grow"}, h("div", {style:"font-weight:700;font-size:14px"}, f.stage), h("div", {class:"tiny muted"}, f.desc)), h("b", {class:"small"}, f.min + "분"))))));
-}
-function prepPreview(){
-  const scr = S.draft.screens, k = S.previewIdx, sc = scr[k];
-  const dots = h("div", {class:"row", style:"gap:12px"}, h("div", {class:"dots"}, scr.map((_, j) => h("i", {class: j < k ? "done" : j === k ? "cur" : ""}))), h("b", {class:"small"}, `${k+1} / ${scr.length}`));
-  const pin = (label, field) => h("div", {style:"display:flex;justify-content:flex-end"}, h("button", {class:"btn teal sm", onclick:() => { S.modal = {type:"screen", idx:k, field}; render(); }}, icon("edit"), label));
-  const body = studentScreenBody(k, {preview:true, pin});
-  return h("div", {class:"col", style:"gap:14px"},
-    stepsBar(),
-    h("section", {class:"card tight col", style:"gap:12px"},
-      h("div", {class:"row", style:"justify-content:space-between"},
-        h("div", {style:"flex:1"}, h("button", {class:"btn ghost sm", onclick:() => { S.tStep = 2; render(); }}, "← 요약으로 돌아가기")),
-        dots,
-        h("div", {style:"flex:1;text-align:right", class:"small muted"}, `${sc.group} · ${sc.title}`)),
-      h("div", {class:"preview-shell"}, h("div", {style:"padding:20px;position:relative"}, body)),
-      h("div", {class:"row", style:"justify-content:space-between"},
-        h("button", {class:"btn", disabled:k === 0, onclick:() => { S.previewIdx--; render(); }}, "이전"),
-        h("div", {class:"row"},
-          h("button", {class:"btn primary", onclick:() => { sc.checked = true; saveDraft(); if (k < scr.length - 1) S.previewIdx++; render(); }}, sc.checked ? "✓ 검토 완료됨" : "✓ 검토 완료"),
-          h("button", {class:"btn", disabled:k === scr.length - 1, onclick:() => { S.previewIdx++; render(); }}, "다음")))));
-}
-async function confirmScenario(){
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  const data = { ...S.draft, createdAt: now(), code };
-  const ok = await saveSession(code, data);
-  S.code = code; ls.set("moa-teacher-code", code); S.coinsByGroup = {}; S.dbSaved = ok; S.tStep = 3; openBus(code); render();
-}
-function prep3(){
-  return h("div", {class:"col", style:"gap:16px"}, stepsBar(),
-    h("div", {style:"display:grid;place-items:center;padding:30px 0"},
-      h("section", {class:"card col", style:"width:min(560px,100%);align-items:center;text-align:center"},
-        h("span", {class:"chip ok"}, "확정됨 · " + S.draft.info.subject + " " + S.draft.info.unit3),
-        h("h2", null, S.draft.gbs.title),
-        h("div", {class:"code-box", style:"width:100%"}, h("div", {class:"tiny", style:"color:var(--accent-ink);font-weight:700"}, "접속 코드"), h("div", {class:"code"}, fmtCode(S.code))),
-        h("p", {class:"small muted", style:"margin:0"}, "학생은 같은 링크를 열고 '학생으로 시작'에서 이 코드를 입력합니다."),
-        !S.dbSaved ? h("div", {class:"warnline"}, "공유 저장소에 저장하지 못해 이 브라우저 안에서만 열립니다. 아티팩트 링크에서 다시 확정해 주세요.") : null,
-        h("div", {class:"row", style:"width:100%"},
-          h("button", {class:"btn grow", onclick:() => { navigator.clipboard?.writeText("MOA " + S.code).catch(()=>{}); }}, "코드 복사"),
-          h("button", {class:"btn primary grow", onclick:() => { S.view = "dash"; render(); }}, "수업 시작")))));
-}
-/* --- 대시보드 --- */
-function groupState(g){
-  const idle = now() - g.lastActive > 5 * 60000;
-  const status = g.wrong >= 3 ? ["좌절","var(--err)"] : g.wrong >= 1 ? ["혼란","var(--orange)"] : idle ? ["멈춤","var(--muted)"] : ["집중","var(--row)"];
-  const req = g.helpAt && now() - g.helpAt < 10 * 60000 && !(S.ack?.[g.name] >= g.helpAt);
-  const need = !req && (g.wrong >= 3 || idle);
-  const coined = new Set((S.coinsByGroup[g.name] || []).map(c => c.stage));
-  const pending = [...g.done].filter(s => !coined.has(s));
-  return {status, req, need, pending, idle};
-}
-function dashView(){
-  const list = Object.values(S.groups).sort((a,b) => a.name.localeCompare(b.name, "ko"));
-  const sel = list.find(g => g.name === S.selGroup) || null;
-  return h("div", {class:"col", style:"gap:16px"},
-    h("div", {class:"row"}, h("h1", {class:"grow"}, "모둠 현황"), h("span", {class:"chip amber"}, "접속 코드 " + fmtCode(S.code))),
-    h("div", {style:"display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start"},
-      h("section", {class:"card tight", style:"overflow-x:auto"},
-        h("div", {class:"row", style:"margin-bottom:8px"}, h("h2", {class:"grow"}, "모둠별 진행 현황"), h("span", {class:"tiny muted"}, `참여 ${list.length}모둠`)),
-        list.length ? h("table", {class:"gtable"},
-          h("thead", null, h("tr", null, ["모둠","진행 상황","학생 상태","오개념","알림","보상",""].map(t => h("th", null, t)))),
-          h("tbody", null, list.map((g, i) => { const st = groupState(g); const sc = SCREEN_DEFAULTS[Math.min(g.stage, 7)];
-            return h("tr", {class: g.name === S.selGroup ? "sel" : ""},
-              h("td", null, h("span", {class:"badge"}, String(i+1)), h("b", null, g.name)),
-              h("td", null, h("div", {class:"tiny muted"}, `${sc.group} · ${sc.title}`), h("span", {class:"bar"}, h("i", {style:`width:${Math.round(g.done.size/8*100)}%`})), h("span", {class:"tiny", style:"color:var(--row);margin-left:8px;font-weight:700"}, `${g.done.size}/8`)),
-              h("td", null, h("span", {class:"stat"}, h("i", {style:`background:${st.status[1]}`}), st.status[0])),
-              h("td", null, g.mis ? h("div", null, h("div", {class:"small", style:"font-weight:600"}, g.mis), h("div", {class:"tiny muted"}, g.wrongTotal + "회")) : h("span", {class:"muted"}, "-")),
-              h("td", null, st.req ? h("span", {class:"chip red"}, "도움 요청") : st.need ? h("span", {class:"chip orange"}, "도움 필요") : h("span", {class:"muted"}, "-")),
-              h("td", null, h("button", {class:"coinbtn" + (st.pending.length ? " on" : ""), disabled:!st.pending.length, onclick:() => { S.selGroup = g.name; S.coinPick = 2; render(); }}, coinIcon(), "코인 주기")),
-              h("td", null, h("button", {class:"btn sm", "aria-label":g.name + " 자세히", onclick:() => { S.selGroup = g.name; render(); }}, "›")));
-          }))) : h("div", {class:"empty"}, "아직 접속한 모둠이 없습니다. 학생에게 접속 코드 " + fmtCode(S.code) + "를 알려 주세요."),
-        h("p", {class:"tiny muted", style:"margin:12px 0 0"}, "도움 요청: 모둠이 [선생님!] 버튼을 누른 경우. 도움 필요: 버튼은 누르지 않았지만 같은 활동에서 3회 이상 틀렸거나 5분 넘게 입력이 없는 모둠(AI 판단). 최종 판단은 교사가 합니다.")),
-      sel ? detailPanel(sel) : h("section", {class:"card tight empty"}, "모둠을 고르면 상호작용 기록과 코인 지급이 여기에 나옵니다.")));
-}
-function detailPanel(g){
-  const st = groupState(g); const sc = SCREEN_DEFAULTS[Math.min(g.stage, 7)];
-  const pick = S.coinPick || 2;
-  const kind = {judge:"판정", ai:"AI", me:"학생", call:"호출", sys:"알림"};
-  return h("section", {class:"card tight col"},
-    h("div", {class:"row"}, h("h2", {class:"grow"}, g.name), st.req ? h("span", {class:"chip red"}, "도움 요청") : st.need ? h("span", {class:"chip orange"}, "도움 필요") : null),
-    h("div", {class:"tiny muted"}, `현재 활동 · ${sc.group} ${sc.title} · 접속 기기 ${g.devices}대 · XP ${g.xp}`),
-    st.req ? h("button", {class:"btn sm", onclick:() => { S.ack = {...(S.ack||{}), [g.name]: g.helpAt}; S.toast = null; render(); }}, "호출 확인") : null,
-    h("h3", {style:"margin-top:6px"}, "상호작용 기록"),
-    h("div", {style:"max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px"},
-      g.log.length ? g.log.slice(-14).map(l => h("div", {class:"row small", style:"gap:8px;flex-wrap:nowrap;align-items:flex-start"},
-        h("span", {class:"tiny muted", style:"width:38px;flex:none"}, new Date(l.t).toTimeString().slice(0,5)),
-        h("span", {class:"chip " + (l.k === "judge" ? "teal" : l.k === "call" ? "red" : "")}, kind[l.k] || l.k), h("span", {class:"grow"}, l.s))) : h("div", {class:"tiny muted"}, "아직 기록이 없습니다.")),
-    h("h3", {style:"margin-top:6px"}, "수행 평가 · 코인 지급"),
-    st.pending.length ? h("div", {class:"tiny muted"}, "평가할 활동: " + st.pending.map(s => SCREEN_DEFAULTS.find(x => x.id === s)?.title || s).join(", ")) : h("div", {class:"tiny muted"}, "아직 평가할 활동이 없습니다. 모둠이 활동을 마치면 코인을 줄 수 있습니다."),
-    h("div", {class:"seg"}, [1,2,3].map(n => h("button", {"aria-pressed":String(pick === n), onclick:() => { S.coinPick = n; render(); }}, `코인 ×${n}`))),
-    h("textarea", {class:"input", id:"coin-fb", placeholder:"학생에게 함께 보낼 피드백"}, ""),
-    h("button", {class:"btn primary", disabled:!st.pending.length, onclick:async () => { const fb = document.getElementById("coin-fb")?.value || ""; await giveCoin(g.name, pick, fb, st.pending[0]); render(); }}, `코인 ${pick}개 보내기`));
-}
-function toastView(){
-  const t = S.toast;
-  return h("div", {class:"toast", role:"status"}, h("i", {style:"width:10px;height:10px;border-radius:50%;background:var(--err)"}),
-    h("div", {class:"grow"}, h("div", {style:"font-weight:700"}, h("span", {style:"color:var(--err)"}, "도움 요청 "), t.group), h("div", {class:"tiny muted"}, "방금 [선생님!] 버튼을 눌렀어요")),
-    h("button", {class:"btn sm", onclick:() => { S.ack = {...(S.ack||{}), [t.group]: t.at}; S.toast = null; render(); }}, "확인"),
-    h("button", {class:"btn primary sm", onclick:() => { S.selGroup = t.group; S.ack = {...(S.ack||{}), [t.group]: t.at}; S.toast = null; render(); }}, "모둠 보기"));
 }
 /* --- 수정 팝업 --- */
 function modalView(){
@@ -681,11 +526,13 @@ async function takeImage(file){
    ====================================================================== */
 function scr(i){ return (S.session?.screens || S.draft.screens)[i]; }
 function studentView(){
-  if (S.view === "join" || S.view === "main") return h("div", {class:"app"}, topbar(h("span", {class:"chip amber"}, S.session?.gbs?.title || "수학여행지 선정위원회"), studentRight()), h("main", {class:"content"}, S.view === "join" ? joinView() : mainView()));
-  if (S.view === "finish") return h("div", {class:"app"}, topbar(h("span", {class:"small", style:"font-weight:700"}, "미션 완료"), studentRight()), h("main", {class:"content"}, finishView()));
+  const hdr = chip => stuHeader({chip, xp:S.xp, coins:S.coins, groupNo:S.groupNo, groupName:S.group,
+    extra: S.view === "stage" ? h("button", {class:"btn ghost sm", onclick:() => { S.coachOpen = !S.coachOpen; render(); }, style:"display:var(--coachbtn,none)"}, "AI 코치") : null});
+  if (S.view === "join" || S.view === "main") return h("div", {class:"app"}, hdr(S.session?.gbs?.title || "수학여행지 선정위원회"), h("main", {class:"content"}, S.view === "join" ? joinView() : mainView()));
+  if (S.view === "finish") return h("div", {class:"app"}, hdr("미션 완료"), h("main", {class:"content"}, finishView()));
   const sc = scr(S.stage);
   return h("div", {class:"app"},
-    topbar([h("span", {class:"chip amber"}, sc.group), h("b", {class:"small"}, sc.title)], studentRight()),
+    hdr(`${sc.group} · ${sc.title}`),
     h("div", {class:"main"},
       h("main", {class:"content"},
         S.flash ? h("div", {class:"notice", role:"status", style:"display:flex;gap:10px;align-items:center"}, coinIcon(), h("div", null, h("b", null, `선생님이 코인 ${S.flash.n}개를 보냈어요`), S.flash.fb ? h("div", {class:"tiny"}, "“" + S.flash.fb + "”") : null)) : null,
@@ -710,7 +557,10 @@ function joinView(){
         h("p", {style:"margin:10px 0 0"}, "반마다 원하는 여행 스타일이 달라요. 선호도와 후보지 평가를 행렬로 계산해 반마다 알맞은 여행지를 추천해 주세요.")),
       h("div", {class:"empty", style:"background:var(--sunken);border-radius:16px"}, h("h3", null, "활동 흐름"), h("div", {class:"small"}, "접속 코드를 입력하면 오늘의 활동 흐름이 열려요."))),
     h("section", {class:"card col"}, h("h2", null, "수업 들어가기"),
-      h("div", {class:"field"}, h("label", {for:"j-code"}, "접속 코드"), h("input", {id:"j-code", class:"input", inputmode:"numeric", placeholder:"선생님이 알려 준 코드 4자리", value:S.joinCode, oninput:e => { S.joinCode = e.target.value.replace(/\D/g, "").slice(0, 4); }})),
+      h("div", {class:"field"}, h("label", {for:"j-code"}, "접속 코드"),
+        h("div", {class:"row", style:"flex-wrap:nowrap;gap:8px"}, h("span", {style:"font-weight:700;font-size:18px"}, "MOA"),
+          h("input", {id:"j-code", class:"input", inputmode:"numeric", style:"font-size:22px;font-weight:700;letter-spacing:4px", placeholder:"0000", value:S.joinCode, oninput:e => { S.joinCode = e.target.value.replace(/\D/g, "").slice(0, 4); }})),
+        h("span", {class:"tiny muted"}, "선생님이 알려 준 코드가 미리 입력되어 있어요. 입장하기만 누르세요.")),
       S.joinErr ? h("div", {class:"warnline"}, S.joinErr) : null,
       h("button", {class:"btn primary", onclick:join}, "입장하기")));
 }
@@ -731,17 +581,18 @@ function mainView(){
     h("section", {class:"card col"}, h("h2", null, "모둠으로 시작하기"),
       S.joinErr ? h("div", {class:"warnline"}, S.joinErr) : null,
       h("div", {class:"notice"}, "수학여행지 선정위원회 · 접속 코드 " + fmtCode(S.joinCode)),
-      h("div", {class:"field"}, h("label", {for:"j-group"}, "모둠 이름"), h("input", {id:"j-group", class:"input", placeholder:"예: 3모둠 행렬탐정", value:S.group || "", oninput:e => { S.groupDraft = e.target.value; }})),
+      h("div", {class:"field"}, h("label", null, "모둠 번호"), seg(["1","2","3","4","5","6"], String(S.groupNo), v => { S.groupNo = Number(v); render(); })),
+      h("div", {class:"field"}, h("label", {for:"j-group"}, "모둠 이름"), h("input", {id:"j-group", class:"input", placeholder:"예: 행렬탐정", value:S.groupDraft ?? S.groupShort ?? "", oninput:e => { S.groupDraft = e.target.value; }})),
       h("div", {class:"field"}, h("label", null, "모둠원 수"), seg(["2명","3명","4명","5명"], S.members + "명", v => { S.members = Number(v[0]); if (S.member > S.members) S.member = 1; render(); })),
       h("div", {class:"field"}, h("label", null, "나는 몇 번 모둠원인가요?"), seg(Array.from({length:S.members}, (_, i) => (i+1) + "번"), S.member + "번", v => { S.member = Number(v[0]); render(); })),
       h("label", {class:"row small", style:"gap:8px;align-items:flex-start;background:var(--sunken);border-radius:12px;padding:12px"},
         h("input", {type:"checkbox", checked:S.promise, onchange:e => { S.promise = e.target.checked; }}),
         h("span", null, h("b", null, "AI 코치 사용 약속을 확인했어요"), h("br"), h("span", {class:"tiny muted"}, "먼저 모둠에서 이야기해 보고 물어봐요. 이름과 연락처는 쓰지 않아요. AI도 틀릴 수 있으니 직접 확인해요."))),
       h("button", {class:"btn primary", onclick:() => {
-        const name = (S.groupDraft ?? S.group ?? "").trim();
+        const name = (S.groupDraft ?? S.groupShort ?? "").trim();
         if (!name) { alertLine("모둠 이름을 적어 주세요."); return; }
         if (!S.promise) { alertLine("AI 코치 사용 약속에 체크해 주세요."); return; }
-        S.group = clip(name, 24); S.view = "stage"; S.stage = 0; addLog("sys", "미션을 시작했어요"); touch(); watchCoins(); render();
+        S.groupShort = clip(name, 14); S.group = `${S.groupNo}모둠 ${S.groupShort}`; S.view = "stage"; S.stage = 0; addLog("sys", "미션을 시작했어요"); touch(); watchCoins(); render();
       }}, "미션 시작")));
 }
 function alertLine(t){ S.joinErr = t; const el = document.querySelector(".warnline"); if (el) el.textContent = t; else { render(); } }
@@ -919,6 +770,12 @@ function padBlob(key){
     c.toBlob(b => res(b), "image/png");
   });
 }
+function track(stage, ok, err){
+  S.attempts[stage] = (S.attempts[stage] || 0) + 1;
+  if (ok !== null) { const j = S.judged[stage] || [0, 0]; S.judged[stage] = [j[0] + (ok ? 1 : 0), j[1] + 1]; }
+  if (ok === true) S.lastOkAt = now();
+  if (ok === false) { const e = clip(err || "오답", 30); S.misCounts[e] = (S.misCounts[e] || 0) + 1; S.lastWrong = {stage, err:e, t:now()}; }
+}
 async function checkPad(key, opt){
   const st = pads[key]; if (!st.strokes.length) return;
   const stageId = key.startsWith("s6") ? "s6" : key;
@@ -927,13 +784,13 @@ async function checkPad(key, opt){
     S.verdict[key] = "wait"; render();
     let read = "";
     if (cap.sample && cap.imgOK) { try { const b = await padBlob(key); const r = await cap.sample.json(`학생이 손으로 쓴 글을 읽어 그대로 옮겨라. JSON만: {"read":"읽은 내용"}`, {images:[b], modelTier:"default", cache:false}); read = clip(r?.read || "", 120); } catch {} }
-    S.verdict[key] = "ok"; addLog("me", (opt.label || "제출") + (read ? ": " + read : " (필기 제출)")); complete(stageId); render(); return;
+    track(stageId, null); S.verdict[key] = "ok"; addLog("me", (opt.label || "제출") + (read ? ": " + read : " (필기 제출)")); complete(stageId); render(); return;
   }
   const sc = scr(SCREEN_DEFAULTS.findIndex(s => s.id === stageId));
   let expected = sc.answer;
   if (opt.expected) expected = `Z′ = (${opt.expected.map(r => r.join(" ")).join(" ; ")}), 단 W′ = (${opt.W.map(r => r.join(" ")).join(" ; ")})`;
-  if (stageId === "s4") { const selOK = S.s4.A === "후보지 가" && S.s4.B === "후보지 나"; if (!selOK) { S.verdict[key] = "no"; S.wrong[stageId] = (S.wrong[stageId]||0) + 1; S.lastMis = "추천 후보지 선택 오류"; addLog("judge", "[추천 판단하기] 오답 · 추천 선택이 기준과 맞지 않음"); render(); return; } }
-  if (!cap.sample || !cap.imgOK) { S.verdict[key] = "nocap"; addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); render(); return; }
+  if (stageId === "s4") { const selOK = S.s4.A === "후보지 가" && S.s4.B === "후보지 나"; if (!selOK) { S.verdict[key] = "no"; S.wrong[stageId] = (S.wrong[stageId]||0) + 1; S.lastMis = "추천 후보지 선택 오류"; track("s4", false, S.lastMis); addLog("judge", "[추천 판단하기] 오답 · 추천 선택이 기준과 맞지 않음"); render(); return; } }
+  if (!cap.sample || !cap.imgOK) { track(stageId, stageId === "s4" ? true : null); S.verdict[key] = "nocap"; addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); render(); return; }
   S.verdict[key] = "wait"; render();
   try {
     const b = await padBlob(key);
@@ -944,11 +801,12 @@ async function checkPad(key, opt){
 JSON만 답하라: {"read":"학생이 쓴 내용을 한 줄로","correct":true 또는 false,"error":"틀렸다면 오류 유형을 10자 안팎으로(예: 행과 열을 바꿔 씀). 맞으면 빈 문자열"}`, {images:[b], modelTier:"default", cache:false});
     const ok = r?.correct === true;
     S.verdict[key] = ok ? "ok" : "no";
+    track(stageId, ok, r?.error);
     if (ok) { addLog("judge", `[${sc.title}] 정답 · ${clip(r.read, 50)}`); complete(stageId); }
     else { S.wrong[stageId] = (S.wrong[stageId]||0) + 1; S.lastMis = clip(r?.error || "오답", 40); addLog("judge", `[${sc.title}] 오답 · ${S.lastMis} · 읽음: ${clip(r?.read, 40)}`); S.lastJudge = {read:r?.read, error:r?.error}; }
   } catch (e) {
     S.verdict[key] = e?.code === "rate_limited" ? null : "nocap";
-    if (e?.code !== "rate_limited") { addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); }
+    if (e?.code !== "rate_limited") { track(stageId, null); addLog("judge", `[${sc.title}] 필기 제출 (AI 확인 불가)`); complete(stageId); }
   }
   render();
 }
@@ -964,13 +822,20 @@ function coachRules(){
     `말투: ${c.tone}.`, c.extra ? "선생님 추가 지시: " + c.extra : ""].filter(Boolean).join("\n");
 }
 function chatFor(id){ const sc = scr(SCREEN_DEFAULTS.findIndex(s => s.id === id)); return S.chats[id] || (S.chats[id] = [{role:"assistant", content:sc.first}]); }
+function coachMode(id){
+  const u = (S.session || S.draft).coach.usage || {};
+  const m = {s1:u.a, s2:u.a, s3:u.a, s4:u.b, s5:"사용", s6:(S.predSent?.[S.s6case] ? u.d : u.c), s7:u.d, s8:"항상 사용 안 함"}[id] || "사용";
+  if (m === "사용") return {ok:true};
+  if (m === "풀이를 낸 뒤 사용") return S.attempts[id] ? {ok:true} : {ok:false, why:"이 활동에서는 풀이를 한 번 낸 뒤에 AI 코치를 쓸 수 있어요."};
+  return {ok:false, why: id === "s6" ? "먼저 모둠의 예상을 제출하면 AI 코치를 쓸 수 있어요." : "이 활동은 AI 코치 없이 모둠에서 스스로 해결해요."};
+}
 function coachView(){
-  const id = STAGES[S.stage]; const chat = chatFor(id); const c = (S.session || S.draft).coach;
+  const id = STAGES[S.stage]; const chat = chatFor(id); const c = (S.session || S.draft).coach; const mode = coachMode(id);
   const send = async () => {
     const inp = document.getElementById("coach-in"); const msg = (inp?.value || "").trim(); if (!msg || S.coachBusy) return;
     chat.push({role:"user", content:clip(msg, 500)}); addLog("me", msg); touch(); S.coachBusy = true; render();
     if (!cap.sample) { const n = chat.filter(m => m.role === "user").length; const hs = HINTS[id] || []; const lim = (S.session || S.draft).coach.hints;
-      const reply = n <= Math.min(lim, hs.length) ? `힌트 ${n}. ${hs[n-1]}` : "여기까지 힌트를 모두 봤어요. 모둠에서 한 번 더 이야기해 보고, 그래도 막히면 [선생님!] 버튼을 눌러 주세요.";
+      const reply = n <= Math.min(lim, hs.length) ? `힌트 ${n}. ${hs[n-1]}` : "힌트는 여기까지야. 모둠에서 한 번 더 이야기해 보고, 그래도 막히면 [선생님!] 버튼을 눌러.";
       setTimeout(() => { chat.push({role:"assistant", content:reply}); addLog("ai", reply); S.coachBusy = false; render(); }, 400); return; }
     const sc = scr(S.stage);
     const ctx = `너는 고등학교 수학 수업의 AI 학습 코치다. 학생은 태블릿으로 모둠 활동 중이다.
@@ -991,9 +856,10 @@ ${S.lastJudge ? `최근 채점: 학생이 쓴 것 "${clip(S.lastJudge.read, 80)}
     S.coachBusy = false; render();
   };
   return h("aside", {class:"coach" + (S.coachOpen ? " open" : ""), "aria-label":"AI 코치"},
-    h("div", {class:"coachhead"}, h("span", {class:"avatar"}, "M"), h("b", {class:"grow"}, "AI 코치"), h("button", {class:"btn ghost sm", onclick:() => { S.coachOpen = false; render(); }}, "접기")),
+    h("div", {class:"coachhead"}, h("img", {src:"logo.png", alt:"", class:"mascot"}), h("b", {class:"grow"}, "AI 코치"), h("button", {class:"btn ghost sm", onclick:() => { S.coachOpen = false; render(); }}, "접기")),
     h("div", {class:"feed"}, h("div", {class:"rules"}, `선생님이 정한 규칙 · ${c.noAnswer ? "정답 비공개 · " : ""}힌트 ${c.hints}단계 · ${c.tone}`),
       chat.map(m => h("div", {class:"bub " + (m.role === "user" ? "me" : m.sys ? "sys" : "ai")}, m.content))),
+    !mode.ok ? h("div", {class:"composer"}, h("div", {class:"small muted", style:"padding:8px 2px"}, mode.why)) :
     h("form", {class:"composer", onsubmit:e => { e.preventDefault(); send(); }},
       h("input", {id:"coach-in", placeholder:"막힌 곳을 말해 주세요", autocomplete:"off", "aria-label":"AI 코치에게 질문"}),
       h("button", {class:"btn primary sm", type:"submit", disabled:S.coachBusy}, S.coachBusy ? "…" : "보내기")));
